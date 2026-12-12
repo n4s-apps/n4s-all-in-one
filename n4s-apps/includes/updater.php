@@ -2,7 +2,7 @@
 /**
  * n4s Apps / Update über den normalen WordPress-Update-Prozess, Quelle: GitHub-Releases.
  *
- * - Neueste Release aus n4s-apps/n4s-plugin, sonst netsensation/n4s-plugin (oder nur N4S_APPS_GITHUB_REPO; Asset n4s-apps-plugin.zip) wird abgefragt (6 h Cache).
+ * - Neueste Release aus n4s-apps/n4s-plugin (oder aus N4S_APPS_GITHUB_REPO; Asset n4s-apps-plugin.zip) wird abgefragt (6 h Cache).
  * - WordPress zeigt das Update unter Dashboard → Aktualisierungen und Plugins (auch Auto-Updates).
  * - Öffentliches Repository: kein Token nötig (optional nur per Konstante N4S_APPS_GITHUB_TOKEN in wp-config.php).
  * - Das heruntergeladene ZIP wird vor der Installation wie beim manuellen Update geprüft.
@@ -12,8 +12,8 @@
 defined( 'ABSPATH' ) || exit;
 
 /*
- * Quelle der Updates: zuerst das neue Repository, dann das alte (Umzug auf den Owner n4s-apps, Schritt 1).
- * Mit define( 'N4S_APPS_GITHUB_REPO', 'owner/name' ) in wp-config.php gilt nur dieses eine Repository.
+ * Quelle der Updates: das Repository n4s-apps/n4s-plugin.
+ * Mit define( 'N4S_APPS_GITHUB_REPO', 'owner/name' ) in wp-config.php gilt stattdessen dieses Repository.
  */
 if ( ! defined( 'N4S_APPS_GITHUB_REPO' ) ) {
 	define( 'N4S_APPS_GITHUB_REPO', '' );
@@ -24,7 +24,7 @@ function n4s_apps_gh_repos() {
 	if ( '' !== N4S_APPS_GITHUB_REPO ) {
 		return array( N4S_APPS_GITHUB_REPO );
 	}
-	return array( 'n4s-apps/n4s-plugin', 'netsensation/n4s-plugin' );
+	return array( 'n4s-apps/n4s-plugin' );
 }
 
 /** Ist das eine Asset-Adresse eines der erlaubten Repositories? */
