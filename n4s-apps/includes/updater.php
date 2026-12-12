@@ -2,7 +2,7 @@
 /**
  * n4s Apps / Update über den normalen WordPress-Update-Prozess, Quelle: GitHub-Releases.
  *
- * - Neueste Release von N4S_APPS_GITHUB_REPO (Asset n4s-apps-plugin.zip) wird abgefragt (6 h Cache).
+ * - Neueste Release aus n4s-apps/n4s-plugin, sonst netsensation/n4s-plugin (oder nur N4S_APPS_GITHUB_REPO; Asset n4s-apps-plugin.zip) wird abgefragt (6 h Cache).
  * - WordPress zeigt das Update unter Dashboard → Aktualisierungen und Plugins (auch Auto-Updates).
  * - Öffentliches Repository: kein Token nötig (optional nur per Konstante N4S_APPS_GITHUB_TOKEN in wp-config.php).
  * - Das heruntergeladene ZIP wird vor der Installation wie beim manuellen Update geprüft.
@@ -11,8 +11,30 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/*
+ * Quelle der Updates: zuerst das neue Repository, dann das alte (Umzug auf den Owner n4s-apps, Schritt 1).
+ * Mit define( 'N4S_APPS_GITHUB_REPO', 'owner/name' ) in wp-config.php gilt nur dieses eine Repository.
+ */
 if ( ! defined( 'N4S_APPS_GITHUB_REPO' ) ) {
-	define( 'N4S_APPS_GITHUB_REPO', 'netsensation/n4s-plugin' );
+	define( 'N4S_APPS_GITHUB_REPO', '' );
+}
+
+/** Repositories in der Reihenfolge der Abfrage. */
+function n4s_apps_gh_repos() {
+	if ( '' !== N4S_APPS_GITHUB_REPO ) {
+		return array( N4S_APPS_GITHUB_REPO );
+	}
+	return array( 'n4s-apps/n4s-plugin', 'netsensation/n4s-plugin' );
+}
+
+/** Ist das eine Asset-Adresse eines der erlaubten Repositories? */
+function n4s_apps_gh_is_asset_url( $url ) {
+	foreach ( n4s_apps_gh_repos() as $repo ) {
+		if ( 0 === strpos( (string) $url, 'https://api.github.com/repos/' . $repo . '/releases/assets/' ) ) {
+			return true;
+		}
+	}
+	return false;
 }
 define( 'N4S_APPS_ASSET', 'n4s-apps-plugin.zip' );
 
@@ -71,11 +93,6 @@ function n4s_apps_gh_headers( $accept = 'application/vnd.github+json' ) {
 	return $h;
 }
 
-/** API-Präfix der Release-Assets; nur solche Pakete lädt der Updater selbst herunter. */
-function n4s_apps_gh_asset_prefix() {
-	return 'https://api.github.com/repos/' . N4S_APPS_GITHUB_REPO . '/releases/assets/';
-}
-
 /**
  * Neueste Release von GitHub (gecacht). Ergebnis: version, package, url, body, date, size
  * oder array( 'error' => Meldung ). Fehler werden 30 Minuten gecacht.
@@ -85,46 +102,64 @@ function n4s_apps_gh_release( $force = false ) {
 	if ( ! $force && is_array( $cached ) ) {
 		return $cached;
 	}
-	$res  = wp_remote_get(
-		'https://api.github.com/repos/' . N4S_APPS_GITHUB_REPO . '/releases/latest',
-		array( 'timeout' => 10, 'headers' => n4s_apps_gh_headers() )
-	);
-	$code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
 	$data = array( 'checked' => time() );
-
-	if ( is_wp_error( $res ) ) {
-		$data['error'] = $res->get_error_message();
-	} elseif ( 200 !== $code ) {
-		$data['error'] = 'GitHub HTTP ' . $code . ( in_array( $code, array( 401, 403, 404 ), true )
-			? n4s_t( ' (noch keine Release vorhanden oder API-Limit erreicht)', ' (no release yet or API limit reached)' )
-			: '' );
-	} else {
-		$j       = json_decode( wp_remote_retrieve_body( $res ), true );
-		$version = is_array( $j ) && isset( $j['tag_name'] ) ? ltrim( (string) $j['tag_name'], 'vV' ) : '';
-		$asset   = null;
-		foreach ( ( is_array( $j ) && ! empty( $j['assets'] ) ? $j['assets'] : array() ) as $a ) {
-			if ( isset( $a['name'], $a['url'] ) && N4S_APPS_ASSET === $a['name'] ) {
-				$asset = $a;
-				break;
-			}
+	foreach ( n4s_apps_gh_repos() as $repo ) {
+		$r = n4s_apps_gh_fetch( $repo );
+		if ( ! isset( $r['error'] ) ) {
+			$data += $r;
+			unset( $data['error'] );
+			break;
 		}
-		if ( ! preg_match( '/^\d+(\.\d+){0,3}$/', $version ) ) {
-			$data['error'] = n4s_t( 'Release ohne gültige Versionsnummer.', 'Release without a valid version number.' );
-		} elseif ( ! $asset || 0 !== strpos( $asset['url'], n4s_apps_gh_asset_prefix() ) ) {
-			$data['error'] = n4s_t( 'In der Release fehlt ' . N4S_APPS_ASSET . '.', N4S_APPS_ASSET . ' is missing in the release.' );
-		} else {
-			$data += array(
-				'version' => $version,
-				'package' => $asset['url'],
-				'size'    => isset( $asset['size'] ) ? (int) $asset['size'] : 0,
-				'url'     => isset( $j['html_url'] ) ? (string) $j['html_url'] : 'https://github.com/' . N4S_APPS_GITHUB_REPO,
-				'body'    => isset( $j['body'] ) ? (string) $j['body'] : '',
-				'date'    => isset( $j['published_at'] ) ? (string) $j['published_at'] : '',
-			);
+		if ( ! isset( $data['error'] ) ) {
+			$data['error'] = $r['error'];
 		}
 	}
 	set_site_transient( 'n4s_apps_gh_release', $data, isset( $data['error'] ) ? 30 * MINUTE_IN_SECONDS : 6 * HOUR_IN_SECONDS );
 	return $data;
+}
+
+/** Neueste Release eines Repositories: version, package, url, size, body, date, repo oder array( 'error' => Meldung ). */
+function n4s_apps_gh_fetch( $repo ) {
+	$res  = wp_remote_get(
+		'https://api.github.com/repos/' . $repo . '/releases/latest',
+		array( 'timeout' => 10, 'headers' => n4s_apps_gh_headers() )
+	);
+	$code = is_wp_error( $res ) ? 0 : (int) wp_remote_retrieve_response_code( $res );
+
+	if ( is_wp_error( $res ) ) {
+		return array( 'error' => $res->get_error_message() );
+	}
+	if ( 200 !== $code ) {
+		return array(
+			'error' => 'GitHub HTTP ' . $code . ( in_array( $code, array( 401, 403, 404 ), true )
+				? n4s_t( ' (noch keine Release vorhanden oder API-Limit erreicht)', ' (no release yet or API limit reached)' )
+				: '' ),
+		);
+	}
+	$j       = json_decode( wp_remote_retrieve_body( $res ), true );
+	$version = is_array( $j ) && isset( $j['tag_name'] ) ? ltrim( (string) $j['tag_name'], 'vV' ) : '';
+	$asset   = null;
+	foreach ( ( is_array( $j ) && ! empty( $j['assets'] ) ? $j['assets'] : array() ) as $a ) {
+		if ( isset( $a['name'], $a['url'] ) && N4S_APPS_ASSET === $a['name'] ) {
+			$asset = $a;
+			break;
+		}
+	}
+	if ( ! preg_match( '/^\d+(\.\d+){0,3}$/', $version ) ) {
+		return array( 'error' => n4s_t( 'Release ohne gültige Versionsnummer.', 'Release without a valid version number.' ) );
+	}
+	if ( ! $asset || ! n4s_apps_gh_is_asset_url( $asset['url'] ) ) {
+		return array( 'error' => n4s_t( 'In der Release fehlt ' . N4S_APPS_ASSET . '.', N4S_APPS_ASSET . ' is missing in the release.' ) );
+	}
+	return array(
+		'version' => $version,
+		'package' => $asset['url'],
+		'size'    => isset( $asset['size'] ) ? (int) $asset['size'] : 0,
+		'url'     => isset( $j['html_url'] ) ? (string) $j['html_url'] : 'https://github.com/' . $repo,
+		'body'    => isset( $j['body'] ) ? (string) $j['body'] : '',
+		'date'    => isset( $j['published_at'] ) ? (string) $j['published_at'] : '',
+		'repo'    => $repo,
+	);
 }
 
 /** Update-Angabe für WordPress (Plugin-Header „Update URI: https://github.com/..."; ab WordPress 5.8). */
@@ -139,7 +174,7 @@ add_filter(
 			return $update;
 		}
 		$out = array(
-			'id'           => 'github.com/' . N4S_APPS_GITHUB_REPO,
+			'id'           => 'github.com/' . ( isset( $r['repo'] ) ? $r['repo'] : n4s_apps_gh_repos()[0] ),
 			'slug'         => 'n4s-apps',
 			'plugin'       => $plugin_file,
 			'version'      => $r['version'],
@@ -193,7 +228,7 @@ add_filter(
 add_filter(
 	'upgrader_pre_download',
 	function ( $reply, $package ) {
-		if ( false !== $reply || ! is_string( $package ) || 0 !== strpos( $package, n4s_apps_gh_asset_prefix() ) ) {
+		if ( false !== $reply || ! is_string( $package ) || ! n4s_apps_gh_is_asset_url( $package ) ) {
 			return $reply;
 		}
 		$fail = function ( $msg ) {
