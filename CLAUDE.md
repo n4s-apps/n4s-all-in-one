@@ -5,3 +5,5 @@ Quellcode in `n4s-apps/` (Plugin, Version steht in `n4s-apps/n4s-apps.php`). Reg
 Kurz: Bei jeder Änderung Version in `n4s-apps.php` an zwei Stellen erhöhen, Änderungsprotokoll ergänzen, `php -l` aller Dateien, ZIP als `n4s-apps-plugin.zip` bauen (Ordner darin `n4s-apps`, höchstens 5 MB). Antworten kurz, Rückfragen als Text. Keine Auswahldialoge.
 
 Dauerfreigabe (10.11.2026): Pull Requests nach dem Anlegen und Testen sofort mergen (squash), ohne Nachfrage. Danach Release prüfen und die nächsten Schritte für den Benutzer nennen.
+
+Lizenz (12.12.2026): Plugin unter GPL-2.0-or-later (LICENSE, Dateikopf License/License URI). Marke „n4s“ (Name, Logo) ausgenommen.

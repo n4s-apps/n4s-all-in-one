@@ -1,6 +1,6 @@
 # n4s Plugin for WordPress
 
-**n4s Apps** – eigenes WordPress-Plugin, mit dem PHP-Apps als einzelne Dateien verwaltet und per Shortcode `[n4s_app name="..."]` in Seiten eingebunden werden. Aktuelle Version: **2.8.3**. Öffentliches Repository.
+**n4s Apps** – eigenes WordPress-Plugin, mit dem PHP-Apps als einzelne Dateien verwaltet und per Shortcode `[n4s_app name="..."]` in Seiten eingebunden werden. Öffentliches Repository. Lizenz: GPL-2.0-or-later (siehe `LICENSE`), kostenlose gewerbliche Nutzung erlaubt; die Marke „n4s“ (Name und Logo) ist ausgenommen.
 
 ## Funktionen
 - Menü „Plugin“ (n4s-Logo) mit Tabs **Funktionen**, **Apps**, **Sicherheit**; Apps und Sicherheit lassen sich im Tab Funktionen einzeln ein-/ausschalten
