@@ -811,7 +811,7 @@ function n4s_apps_shell( $tab ) {
 			'security' => n4s_t( 'Anmeldeschutz und Härtung', 'Login protection and hardening' ),
 			'snippets' => n4s_t( 'Shortcodes für Anmeldung, Links und Buttons', 'Shortcodes for login, links and buttons' ),
 			'maintenance' => n4s_t( 'Wartungsmodus mit Wartungsseiten, Zeitplan und Freigabelinks', 'Maintenance mode with maintenance pages, schedule and access links' ),
-			'seo'      => n4s_t( 'Titel, Beschreibung, noindex, Twitter/X, Schema und Weiterleitungen', 'Title, description, noindex, Twitter/X, schema and redirects' ),
+			'seo'      => n4s_t( 'Titel, Beschreibung, Vorschaubild, noindex, Vorschau beim Teilen, strukturierte Daten und Weiterleitungen', 'Title, description, preview image, noindex, sharing preview, structured data and redirects' ),
 			'backup'   => n4s_t( 'Sichern und Wiederherstellen von Datenbank und Dateien', 'Back up and restore database and files' ),
 			'theme'    => n4s_t( 'Weitere Funktionen, Menüs, Farbschemata und Seitengestaltung', 'More features, menus, color schemes and page design' ),
 			'ki'       => n4s_t( 'Anbindung an Royal MCP für KI-Assistenten', 'Connection to Royal MCP for AI assistants' ),
@@ -1015,7 +1015,7 @@ function n4s_apps_feature_rows() {
 		),
 		'seo'          => array(
 			'SEO',
-			n4s_t( 'Eigener Tab „SEO“ und Feld „n4s – SEO“ im Seiteneditor: eine Seite auf „noindex“ setzen (nicht in Suchmaschinen, nicht in der Sitemap), dazu Twitter/X-Tags mit Standardbild und Name, Weiterleitungen (Einstellungen im Tab SEO). Ist Yoast SEO oder Rank Math aktiv, fügt n4s nichts doppelt ein und liest und setzt noindex im Feld des SEO-Plugins. Ausgeschaltet: keine Wirkung; die Angaben bleiben gespeichert.', 'Own tab "SEO" and field "n4s – SEO" in the page editor: set a page to "noindex" (not in search engines, not in the sitemap), plus Twitter/X tags with a default image and handle, redirects (settings in the SEO tab). If Yoast SEO or Rank Math is active, n4s adds nothing twice and reads and sets noindex in the SEO plugin field. Switched off: no effect; the settings stay saved.' ),
+			n4s_t( 'Eigener Tab „SEO“ und Feld „n4s – SEO“ im Seiteneditor: je Seite Titel und Beschreibung für Google, Vorschaubild, noindex (Seite nicht in Suchmaschinen und nicht in der Sitemap) und nofollow. Für die ganze Website: Vorschau beim Teilen (Open Graph, X), Standardbild aus der Mediathek, strukturierte Daten und Weiterleitungen. Ist Yoast SEO oder Rank Math aktiv, fügt n4s nichts doppelt ein und liest und setzt noindex im Feld des SEO-Plugins. Ausgeschaltet: keine Wirkung; die Angaben bleiben gespeichert.', 'Own tab "SEO" and field "n4s – SEO" in the page editor: per page title and description for Google, preview image, noindex (page not in search engines and not in the sitemap) and nofollow. For the whole site: preview when sharing (Open Graph, X), default image from the media library, structured data and redirects. If Yoast SEO or Rank Math is active, n4s adds nothing twice and reads and sets noindex in the SEO plugin field. Switched off: no effect; the settings stay saved.' ),
 		),
 		'barmenu'      => array(
 			n4s_t( 'n4s Admin-Dropdown', 'n4s admin dropdown' ),
