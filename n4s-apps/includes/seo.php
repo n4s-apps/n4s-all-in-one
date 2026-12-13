@@ -382,21 +382,41 @@ add_action(
 	}
 );
 
+/** Bildauswahl aus der Mediathek (verstecktes Feld mit der Medien-ID, Vorschau, Knöpfe); das Skript steht einmal je Seite. */
+function n4s_seo_image_picker( $name, $id ) {
+	static $script = false;
+	$id  = (int) $id;
+	$url = $id ? wp_get_attachment_image_url( $id, 'medium' ) : '';
+	$out = '<div class="n4s-seo-pick" data-title="' . esc_attr( n4s_t( 'Bild auswählen', 'Choose image' ) ) . '" data-button="' . esc_attr( n4s_t( 'Dieses Bild verwenden', 'Use this image' ) ) . '">';
+	$out .= '<div class="n4s-seo-thumb">' . ( $url ? '<img src="' . esc_url( $url ) . '" alt="">' : '' ) . '</div>';
+	$out .= '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( $id ? $id : '' ) . '">';
+	$out .= '<span class="n4s-seo-btns"><button type="button" class="button n4s-seo-choose">' . esc_html( n4s_t( 'Bild auswählen', 'Choose image' ) ) . '</button> ';
+	$out .= '<button type="button" class="button-link n4s-seo-clear"' . ( $id ? '' : ' style="display:none"' ) . '>' . esc_html( n4s_t( 'Entfernen', 'Remove' ) ) . '</button></span></div>';
+	if ( ! $script ) {
+		$script = true;
+		wp_enqueue_media();
+		$out .= '<style>.n4s-seo-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.n4s-seo-thumb{width:96px;height:56px;border:1px dashed #c3c8d4;border-radius:6px;background:#f6f7f9 center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}.n4s-seo-thumb:empty:before{content:"\1F5BC";color:#a0a6b5;font-size:20px}.n4s-seo-thumb img{width:100%;height:100%;object-fit:cover;display:block}.n4s-seo-btns{display:inline-flex;align-items:center;gap:10px}#n4s-seo .n4s-seo-thumb{width:100%;height:110px}#n4s-seo .n4s-seo-pick{display:block}#n4s-seo .n4s-seo-btns{margin-top:6px}</style>';
+		$out .= '<script>(function(){function init(){document.addEventListener("click",function(e){var c=e.target.closest(".n4s-seo-choose"),x=e.target.closest(".n4s-seo-clear");if(!c&&!x)return;e.preventDefault();var box=(c||x).closest(".n4s-seo-pick"),inp=box.querySelector("input[type=hidden]"),th=box.querySelector(".n4s-seo-thumb"),cl=box.querySelector(".n4s-seo-clear");if(x){inp.value="";th.innerHTML="";cl.style.display="none";return}if(!window.wp||!wp.media){return}var f=wp.media({title:box.dataset.title,button:{text:box.dataset.button},library:{type:"image"},multiple:false});f.on("select",function(){var a=f.state().get("selection").first().toJSON(),u=(a.sizes&&a.sizes.medium?a.sizes.medium.url:a.url);inp.value=a.id;th.innerHTML="";var i=document.createElement("img");i.src=u;i.alt="";th.appendChild(i);cl.style.display=""});f.open()})}init()})();</script>';
+	}
+	return $out;
+}
+
 function n4s_seo_box( $post ) {
 	if ( '' !== n4s_seo_engine() ) {
-		echo '<p class="description">' . esc_html( n4s_t( 'Ein SEO-Plugin (Yoast SEO oder Rank Math) ist aktiv: Titel, Beschreibung, noindex, Open Graph, Twitter/X und Sitemap stellen Sie dort ein. Aktuell: ', 'An SEO plugin (Yoast SEO or Rank Math) is active: set title, description, noindex, Open Graph, Twitter/X and sitemap there. Currently: ' ) . ( n4s_seo_noindex( $post->ID ) ? 'noindex' : 'index' ) ) . '</p>';
+		echo '<p class="description">' . esc_html( n4s_t( 'Ein SEO-Plugin (Yoast SEO oder Rank Math) ist aktiv. Titel, Beschreibung, Vorschaubild und noindex stellen Sie dort ein. Aktueller Stand dieser Seite: ', 'An SEO plugin (Yoast SEO or Rank Math) is active. Set title, description, preview image and noindex there. Current state of this page: ' ) . ( n4s_seo_noindex( $post->ID ) ? 'noindex' : 'index' ) ) . '</p>';
 		return;
 	}
 	wp_nonce_field( 'n4s_seo_save', 'n4s_seo_nonce' );
 	$t = n4s_seo_get( $post->ID, 'title' );
 	$d = n4s_seo_get( $post->ID, 'desc' );
-	echo '<p><label for="n4s_seo_title"><strong>' . esc_html( n4s_t( 'SEO-Titel', 'SEO title' ) ) . '</strong></label><input type="text" id="n4s_seo_title" name="n4s_seo_title" value="' . esc_attr( $t ) . '" class="widefat" maxlength="120"><span class="description">' . esc_html( n4s_t( 'Leer = Titel des Themes. Empfohlen 30–60 Zeichen.', 'Empty = theme title. Recommended 30–60 characters.' ) ) . '</span></p>';
-	echo '<p><label for="n4s_seo_desc"><strong>' . esc_html( n4s_t( 'Beschreibung', 'Description' ) ) . '</strong></label><textarea id="n4s_seo_desc" name="n4s_seo_desc" rows="3" class="widefat" maxlength="300">' . esc_textarea( $d ) . '</textarea><span class="description">' . esc_html( n4s_t( 'Leer = Auszug oder Theme. Empfohlen 120–160 Zeichen.', 'Empty = excerpt or theme. Recommended 120–160 characters.' ) ) . '</span></p>';
-	echo '<p><label for="n4s_seo_canonical"><strong>Canonical</strong></label><input type="url" id="n4s_seo_canonical" name="n4s_seo_canonical" value="' . esc_attr( n4s_seo_get( $post->ID, 'canonical' ) ) . '" class="widefat" placeholder="https://"></p>';
-	echo '<p><label for="n4s_seo_image"><strong>' . esc_html( n4s_t( 'Vorschaubild (Medien-ID)', 'Preview image (media ID)' ) ) . '</strong></label><input type="number" min="0" id="n4s_seo_image" name="n4s_seo_image" value="' . esc_attr( n4s_seo_get( $post->ID, 'image' ) ) . '" class="small-text"></p>';
-	echo '<p><label style="display:block"><input type="checkbox" name="n4s_noindex" value="1"' . checked( n4s_seo_noindex( $post->ID ), true, false ) . '> ' . esc_html( n4s_t( 'Nicht in Suchmaschinen anzeigen (noindex)', 'Hide from search engines (noindex)' ) ) . '</label>';
-	echo '<label style="display:block"><input type="checkbox" name="n4s_nofollow" value="1"' . checked( n4s_seo_nofollow( $post->ID ), true, false ) . '> ' . esc_html( n4s_t( 'Links nicht verfolgen (nofollow)', 'Do not follow links (nofollow)' ) ) . '</label></p>';
-	echo '<p class="description">' . esc_html( n4s_t( 'noindex: Die Seite bleibt erreichbar, erscheint aber nicht in Suchergebnissen und nicht in der Sitemap.', 'noindex: the page stays reachable but does not appear in search results or in the sitemap.' ) ) . '</p>';
+	echo '<style>#n4s-seo .n4s-seo-f{margin:0 0 14px}#n4s-seo .n4s-seo-f>label{display:block;margin-bottom:3px}#n4s-seo .description{display:block;margin-top:3px;color:#646970}#n4s-seo .n4s-seo-cnt{float:right;font-weight:400;color:#646970}#n4s-seo .n4s-seo-cnt.is-over{color:#b32d2e}</style>';
+	echo '<div class="n4s-seo-f"><label for="n4s_seo_title"><strong>' . esc_html( n4s_t( 'Titel für Suchmaschinen', 'Title for search engines' ) ) . '</strong><span class="n4s-seo-cnt" data-for="n4s_seo_title" data-max="60"></span></label><input type="text" id="n4s_seo_title" name="n4s_seo_title" value="' . esc_attr( $t ) . '" class="widefat" maxlength="120"><span class="description">' . esc_html( n4s_t( 'Erscheint als blaue Überschrift in Google und im Browser-Tab. Am besten 30 bis 60 Zeichen. Leer = normaler Seitentitel.', 'Shown as the blue headline in Google and in the browser tab. Best 30 to 60 characters. Empty = normal page title.' ) ) . '</span></div>';
+	echo '<div class="n4s-seo-f"><label for="n4s_seo_desc"><strong>' . esc_html( n4s_t( 'Beschreibung', 'Description' ) ) . '</strong><span class="n4s-seo-cnt" data-for="n4s_seo_desc" data-max="160"></span></label><textarea id="n4s_seo_desc" name="n4s_seo_desc" rows="3" class="widefat" maxlength="300">' . esc_textarea( $d ) . '</textarea><span class="description">' . esc_html( n4s_t( 'Der kurze Text unter dem Titel in den Suchergebnissen. Am besten 120 bis 160 Zeichen. Leer = Auszug oder Anfang des Seitentextes.', 'The short text below the title in search results. Best 120 to 160 characters. Empty = excerpt or start of the page text.' ) ) . '</span></div>';
+	echo '<div class="n4s-seo-f"><label><strong>' . esc_html( n4s_t( 'Vorschaubild', 'Preview image' ) ) . '</strong></label>' . n4s_seo_image_picker( 'n4s_seo_image', n4s_seo_get( $post->ID, 'image' ) ) . '<span class="description">' . esc_html( n4s_t( 'Erscheint beim Teilen der Seite. Leer = Beitragsbild, sonst das Standardbild der Website.', 'Shown when the page is shared. Empty = featured image, otherwise the default image of the site.' ) ) . '</span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<div class="n4s-seo-f"><label for="n4s_seo_canonical"><strong>' . esc_html( n4s_t( 'Kanonische Adresse (Canonical)', 'Canonical address' ) ) . '</strong></label><input type="url" id="n4s_seo_canonical" name="n4s_seo_canonical" value="' . esc_attr( n4s_seo_get( $post->ID, 'canonical' ) ) . '" class="widefat" placeholder="https://"><span class="description">' . esc_html( n4s_t( 'Nur nötig, wenn derselbe Inhalt unter mehreren Adressen erreichbar ist: Hier steht die Adresse, die Google zählen soll. Sonst leer lassen.', 'Only needed if the same content is reachable under several addresses: enter the address Google should count. Otherwise leave empty.' ) ) . '</span></div>';
+	echo '<div class="n4s-seo-f"><label style="display:block"><input type="checkbox" name="n4s_noindex" value="1"' . checked( n4s_seo_noindex( $post->ID ), true, false ) . '> <strong>' . esc_html( n4s_t( 'Nicht in Suchmaschinen anzeigen (noindex)', 'Hide from search engines (noindex)' ) ) . '</strong></label><span class="description">' . esc_html( n4s_t( 'Die Seite bleibt für Besucher mit Link erreichbar, taucht aber weder in Google noch in der Sitemap auf. Sinnvoll für Danke-Seiten, Entwürfe und interne Seiten.', 'The page stays reachable for visitors with the link, but appears neither in Google nor in the sitemap. Useful for thank-you pages, drafts and internal pages.' ) ) . '</span></div>';
+	echo '<div class="n4s-seo-f"><label style="display:block"><input type="checkbox" name="n4s_nofollow" value="1"' . checked( n4s_seo_nofollow( $post->ID ), true, false ) . '> <strong>' . esc_html( n4s_t( 'Links auf dieser Seite nicht verfolgen (nofollow)', 'Do not follow links on this page (nofollow)' ) ) . '</strong></label><span class="description">' . esc_html( n4s_t( 'Suchmaschinen folgen den Links dieser Seite nicht. Nur in Sonderfällen nötig, im Zweifel ausgeschaltet lassen.', 'Search engines do not follow the links on this page. Only needed in special cases, if in doubt leave it off.' ) ) . '</span></div>';
+	echo '<script>(function(){function u(c){var i=document.getElementById(c.dataset.for);if(!i)return;var n=i.value.length,m=+c.dataset.max;c.textContent=n+" / "+m;c.classList.toggle("is-over",n>m)}document.querySelectorAll("#n4s-seo .n4s-seo-cnt").forEach(function(c){var i=document.getElementById(c.dataset.for);if(i){i.addEventListener("input",function(){u(c)});u(c)}})})();</script>';
 }
 
 add_action(
@@ -499,30 +519,90 @@ add_action(
 function n4s_seo_card() {
 	$o   = n4s_seo_opt();
 	$eng = n4s_seo_engine();
-	echo '<h2>SEO</h2><div class="n4s-card">';
+	echo '<h2>SEO</h2>';
+	echo '<style>.n4s-ui .n4s-seo-ex{margin:6px 0 0;padding:8px 10px;background:#f6f7f9;border-radius:6px;font-size:12px;line-height:1.7}.n4s-ui .n4s-seo-ex code{background:transparent;padding:0}.n4s-ui .n4s-seo-in{margin-top:8px}.n4s-ui .n4s-seo-in input[type=text]{width:100%;max-width:420px}.n4s-ui .n4s-seo-in textarea{width:100%;max-width:760px}.n4s-ui .n4s-seo-list{margin:6px 0 0;padding-left:18px}</style>';
 	if ( '' !== $eng ) {
-		echo '<p>' . esc_html( n4s_t( 'Yoast SEO oder Rank Math ist aktiv. Titel, Beschreibung, Robots, Open Graph, Twitter/X, Schema und Sitemap kommen von dort, n4s fügt nichts doppelt ein. noindex lesen und setzen kann n4s weiterhin (auch über die KI-Anbindung); es landet im Feld des SEO-Plugins. Weiterleitungen gelten auch mit SEO-Plugin.', 'Yoast SEO or Rank Math is active. Title, description, robots, Open Graph, Twitter/X, schema and sitemap come from there, n4s adds nothing twice. n4s can still read and set noindex (also via the AI connection); it is stored in the SEO plugin field. Redirects also work with an SEO plugin.' ) ) . '</p>';
+		echo '<div class="n4s-card"><p style="margin:0">' . esc_html( n4s_t( 'Yoast SEO oder Rank Math ist aktiv. Titel, Beschreibung, Vorschaubilder, Open Graph, Twitter/X, strukturierte Daten und Sitemap kommen von dort, n4s fügt nichts doppelt ein. Nur „noindex“ kann n4s weiterhin lesen und setzen (auch über die KI-Anbindung); es landet im Feld des SEO-Plugins. Weiterleitungen funktionieren auch mit SEO-Plugin und stehen unten.', 'Yoast SEO or Rank Math is active. Title, description, preview images, Open Graph, Twitter/X, structured data and sitemap come from there, n4s adds nothing twice. n4s can still read and set "noindex" (also via the AI connection); it is stored in the SEO plugin field. Redirects also work with an SEO plugin and are listed below.' ) ) . '</p></div>';
 	} else {
-		echo '<p>' . esc_html( n4s_t( 'Je Seite im Editor (Feld „n4s – SEO“): Titel, Beschreibung, Canonical, Vorschaubild, noindex und nofollow. Hier die Einstellungen für die ganze Website. Die XML-Sitemap von WordPress (/wp-sitemap.xml) bleibt aktiv, Seiten mit noindex fehlen darin.', 'Per page in the editor (field "n4s – SEO"): title, description, canonical, preview image, noindex and nofollow. Here the settings for the whole site. The WordPress XML sitemap (/wp-sitemap.xml) stays active, pages with noindex are left out.' ) ) . '</p>';
+		echo '<p class="n4s-lead">' . esc_html( n4s_t( 'Hier stellen Sie ein, was Suchmaschinen und soziale Netzwerke über Ihre Website als Ganzes erfahren. Titel, Beschreibung, Vorschaubild und „noindex“ einer einzelnen Seite stellen Sie direkt im Seiteneditor ein (Feld „n4s – SEO“ neben dem Text).', 'Here you set what search engines and social networks learn about your website as a whole. Title, description, preview image and "noindex" of a single page are set directly in the page editor (field "n4s – SEO" next to the text).' ) ) . '</p>';
 	}
 	n4s_apps_form_head( 'n4s_seo_save', false, 'display:block' );
 	if ( '' === $eng ) {
-		echo '<p><label><input type="checkbox" name="twitter" value="1"' . checked( (bool) $o['twitter'], true, false ) . '> ' . esc_html( n4s_t( 'Twitter/X-Tags ausgeben (Karte, Titel, Beschreibung, Bild)', 'Output Twitter/X tags (card, title, description, image)' ) ) . '</label><br>';
-		echo '<label><input type="checkbox" name="og" value="1"' . checked( (bool) $o['og'], true, false ) . '> ' . esc_html( n4s_t( 'Open-Graph-Tags ausgeben (nur einschalten, wenn das Theme keine ausgibt)', 'Output Open Graph tags (only switch on if the theme outputs none)' ) ) . '</label><br>';
-		echo '<label><input type="checkbox" name="schema" value="1"' . checked( (bool) $o['schema'], true, false ) . '> ' . esc_html( n4s_t( 'Strukturierte Daten ausgeben (Website, Organisation, Seite; nur einschalten, wenn das Theme keine ausgibt)', 'Output structured data (website, organization, page; only switch on if the theme outputs none)' ) ) . '</label></p>';
+		echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Vorschau beim Teilen', 'Preview when sharing' ) ) . '</h3>';
+		n4s_apps_ui_row(
+			n4s_t( 'Standardbild', 'Default image' ),
+			n4s_t( 'Dieses Bild erscheint, wenn eine Seite geteilt wird (Facebook, LinkedIn, WhatsApp, X) und sie kein eigenes Vorschaubild und kein Beitragsbild hat. Empfohlen: 1200 × 630 Pixel.', 'This image appears when a page is shared (Facebook, LinkedIn, WhatsApp, X) and it has neither its own preview image nor a featured image. Recommended: 1200 × 630 pixels.' ),
+			'',
+			'<div class="n4s-seo-in">' . n4s_seo_image_picker( 'tw_image', $o['tw_image'] ) . '</div>'
+		);
+		n4s_apps_ui_row(
+			n4s_t( 'Vorschau für Facebook, LinkedIn und WhatsApp', 'Preview for Facebook, LinkedIn and WhatsApp' ),
+			n4s_t( 'Gibt Titel, Beschreibung und Bild als „Open Graph“ aus, damit geteilte Links als schöne Karte erscheinen. Nur einschalten, wenn Ihr Theme das nicht schon selbst tut, sonst steht es doppelt im Seitenquelltext.', 'Outputs title, description and image as "Open Graph" so shared links appear as a nice card. Only switch on if your theme does not already do this, otherwise it appears twice in the page source.' ),
+			n4s_apps_ui_switch( 'og', $o['og'], n4s_t( 'Open Graph', 'Open Graph' ) )
+		);
+		n4s_apps_ui_row(
+			n4s_t( 'Vorschau für X (Twitter)', 'Preview for X (Twitter)' ),
+			n4s_t( 'Gibt eine Karte mit Titel, Beschreibung und Bild für X aus. Ohne Bild erscheint eine kleine, mit Bild eine große Karte.', 'Outputs a card with title, description and image for X. Without an image a small card appears, with an image a large one.' ),
+			n4s_apps_ui_switch( 'twitter', $o['twitter'], n4s_t( 'X-Karte', 'X card' ) )
+		);
+		n4s_apps_ui_row(
+			n4s_t( 'Name auf X (Twitter)', 'Name on X (Twitter)' ),
+			n4s_t( 'Das Konto Ihres Unternehmens, zum Beispiel @meinefirma. Es wird als Absender der Karte angegeben. Freiwillig, leer lassen ist in Ordnung.', 'Your company account, for example @mycompany. It is given as the sender of the card. Optional, leaving it empty is fine.' ),
+			'',
+			'<div class="n4s-seo-in"><input type="text" name="tw_site" value="' . esc_attr( $o['tw_site'] ) . '" placeholder="@meinefirma" class="regular-text"></div>'
+		);
+		echo '</div>';
+		echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Strukturierte Daten für Google', 'Structured data for Google' ) ) . '</h3>';
+		n4s_apps_ui_row(
+			n4s_t( 'Strukturierte Daten ausgeben', 'Output structured data' ),
+			n4s_t( 'Teilt Google in maschinenlesbarer Form mit, was Ihre Website ist, wie Ihr Unternehmen heißt und worum es auf der Seite geht. Das kann Suchergebnisse verbessern. Nur einschalten, wenn Ihr Theme das nicht schon selbst tut.', 'Tells Google in machine-readable form what your website is, what your company is called and what the page is about. This can improve search results. Only switch on if your theme does not already do this.' ),
+			n4s_apps_ui_switch( 'schema', $o['schema'], n4s_t( 'Strukturierte Daten', 'Structured data' ) )
+		);
+		n4s_apps_ui_row(
+			n4s_t( 'Name des Unternehmens', 'Company name' ),
+			n4s_t( 'So soll Ihr Unternehmen in den strukturierten Daten heißen. Leer = Name der Website aus den WordPress-Einstellungen. Wirkt nur, wenn die strukturierten Daten oben eingeschaltet sind.', 'This is how your company is named in the structured data. Empty = site name from the WordPress settings. Only takes effect when the structured data above are switched on.' ),
+			'',
+			'<div class="n4s-seo-in"><input type="text" name="org_name" value="' . esc_attr( $o['org_name'] ) . '" placeholder="' . esc_attr( get_bloginfo( 'name' ) ) . '" class="regular-text"></div>'
+		);
+		echo '</div>';
 	} else {
-		echo '<input type="hidden" name="twitter" value="' . esc_attr( $o['twitter'] ) . '"><input type="hidden" name="og" value="' . esc_attr( $o['og'] ) . '"><input type="hidden" name="schema" value="' . esc_attr( $o['schema'] ) . '">';
+		echo '<input type="hidden" name="twitter" value="' . esc_attr( $o['twitter'] ) . '"><input type="hidden" name="og" value="' . esc_attr( $o['og'] ) . '"><input type="hidden" name="schema" value="' . esc_attr( $o['schema'] ) . '"><input type="hidden" name="tw_image" value="' . esc_attr( $o['tw_image'] ) . '"><input type="hidden" name="tw_site" value="' . esc_attr( $o['tw_site'] ) . '"><input type="hidden" name="org_name" value="' . esc_attr( $o['org_name'] ) . '">';
 	}
-	echo '<p><label>' . esc_html( n4s_t( 'Standardbild (Medien-ID): ', 'Default image (media ID): ' ) ) . '<input type="number" min="0" name="tw_image" value="' . esc_attr( $o['tw_image'] ? $o['tw_image'] : '' ) . '" class="small-text"></label> ';
-	echo '<label>' . esc_html( n4s_t( 'Twitter/X-Name: ', 'Twitter/X handle: ' ) ) . '<input type="text" name="tw_site" value="' . esc_attr( $o['tw_site'] ) . '" placeholder="@name" class="regular-text"></label> ';
-	echo '<label>' . esc_html( n4s_t( 'Name der Organisation: ', 'Organization name: ' ) ) . '<input type="text" name="org_name" value="' . esc_attr( $o['org_name'] ) . '" class="regular-text"></label></p>';
 	$lines = array();
 	foreach ( $o['redirects'] as $r ) {
 		$lines[] = $r['from'] . ' => ' . $r['to'] . ( 301 !== (int) $r['code'] ? ' | ' . (int) $r['code'] : '' );
 	}
-	echo '<p><label>' . esc_html( n4s_t( 'Weiterleitungen (eine Zeile je Weiterleitung: /alt/ => https://… oder /neu/, optional „ | 302“, „ | 307“ oder „ | 410“ für „gelöscht“):', 'Redirects (one line each: /old/ => https://… or /new/, optionally " | 302", " | 307" or " | 410" for "gone"):' ) ) . '<br><textarea name="redirects" rows="4" class="large-text code">' . esc_textarea( implode( "\n", $lines ) ) . '</textarea></label></p>';
-	submit_button( n4s_t( 'Speichern', 'Save' ), 'secondary', 'submit', false );
-	echo '</form>';
+	echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Weiterleitungen', 'Redirects' ) ) . '</h3>';
+	n4s_apps_ui_row(
+		n4s_t( 'Alte Adressen umleiten', 'Redirect old addresses' ),
+		n4s_t( 'Besucher und Suchmaschinen, die eine alte Adresse aufrufen, landen automatisch auf der neuen. So geht keine Platzierung verloren, wenn Seiten umziehen oder wegfallen. Eine Zeile je Weiterleitung: alte Adresse, dann „=>“, dann das Ziel.', 'Visitors and search engines that open an old address land on the new one automatically. This way no ranking is lost when pages move or disappear. One line per redirect: old address, then "=>", then the target.' ),
+		'',
+		'<div class="n4s-seo-in"><textarea name="redirects" rows="5" class="large-text code" placeholder="/alte-seite/ => /neue-seite/">' . esc_textarea( implode( "\n", $lines ) ) . '</textarea><div class="n4s-seo-ex"><code>/alt/ => /neu/</code> ' . esc_html( n4s_t( 'dauerhaft umziehen (301, Standard)', 'permanent move (301, default)' ) ) . '<br><code>/aktion/ => /angebot/ | 302</code> ' . esc_html( n4s_t( 'nur vorübergehend (302)', 'temporary only (302)' ) ) . '<br><code>/alt/ => https://example.com/ </code> ' . esc_html( n4s_t( 'auf eine andere Website', 'to another website' ) ) . '<br><code>/entfernt/ => | 410</code> ' . esc_html( n4s_t( 'Seite gibt es nicht mehr („gelöscht“, 410)', 'page is gone for good ("gone", 410)' ) ) . '</div></div>'
+	);
+	echo '</div>';
+	echo '<div class="n4s-save">';
+	submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit', false );
+	echo '</div></form>';
 	$ids = n4s_seo_noindex_ids();
-	echo '<p class="description">' . esc_html( n4s_t( 'Seiten mit noindex: ', 'Pages with noindex: ' ) . ( $ids ? implode( ', ', array_map( 'get_the_title', $ids ) ) : '—' ) ) . '</p></div>';
+	echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Stand', 'Status' ) ) . '</h3>';
+	n4s_apps_ui_row(
+		n4s_t( 'Sitemap', 'Sitemap' ),
+		n4s_t( 'Die XML-Sitemap von WordPress bleibt aktiv. Sie listet alle Seiten auf, die Suchmaschinen sehen sollen; Seiten mit noindex fehlen darin.', 'The WordPress XML sitemap stays active. It lists all pages search engines should see; pages with noindex are left out.' ),
+		'<a class="button" href="' . esc_url( home_url( '/wp-sitemap.xml' ) ) . '" target="_blank" rel="noopener">' . esc_html( n4s_t( 'Öffnen', 'Open' ) ) . '</a>'
+	);
+	$list = '';
+	if ( $ids ) {
+		$list = '<ul class="n4s-seo-list">';
+		foreach ( $ids as $id ) {
+			$list .= '<li><a href="' . esc_url( (string) get_edit_post_link( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a></li>';
+		}
+		$list .= '</ul>';
+	}
+	n4s_apps_ui_row(
+		n4s_t( 'Seiten mit noindex', 'Pages with noindex' ),
+		$ids ? sprintf( n4s_t( '%d Seiten sind für Suchmaschinen versteckt:', '%d pages are hidden from search engines:' ), count( $ids ) ) : n4s_t( 'Keine. Alle Seiten dürfen in Suchmaschinen erscheinen.', 'None. All pages may appear in search engines.' ),
+		'',
+		$list
+	);
+	echo '</div>';
 }
