@@ -153,7 +153,7 @@ function n4s_apps_tab_overview() {
 		$active += empty( $f[ $k ] ) ? 0 : 1;
 	}
 	// Customize-Funktionen: die Funktionen ohne eigene Einstellungen (Tab Customize) und die Module der WP-Customize-Funktion.
-	$ckeys   = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess' );
+	$ckeys   = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess', 'seo' );
 	$cmods   = array( 'menus', 'items', 'loginout', 'adminbar', 'widget', 'above', 'abovefooter', 'page', 'schemes' );
 	$cactive = 0;
 	foreach ( $ckeys as $k ) {

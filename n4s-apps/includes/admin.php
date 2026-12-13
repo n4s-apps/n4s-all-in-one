@@ -488,6 +488,7 @@ add_action(
 			'snippets'     => 'Snippets',
 			'maintenance'  => n4s_t( 'Wartungsmodus', 'Maintenance mode' ),
 			'backup'       => 'Backup',
+			'seo'          => 'SEO',
 		);
 		$new_f = n4s_features();
 		foreach ( $names as $k => $label ) {
@@ -1011,6 +1012,10 @@ function n4s_apps_feature_rows() {
 			n4s_t( 'Seitenzugriff je Rolle', 'Page access by role' ),
 			n4s_t( 'Feld „n4s – Zugriff“ im Seiteneditor und Spalte in der Seitenliste: eine Seite auf bestimmte Rollen beschränken. Andere Benutzer und Besucher können sie nicht aufrufen (Besucher gehen zur Anmeldung, Angemeldete sehen 404), sie fehlt in Menüs, Listen und Suche und lässt sich nicht bearbeiten. Administratoren haben immer Zugriff. Ausgeschaltet: alle Beschränkungen sind aufgehoben (die Angaben bleiben gespeichert).', 'Field "n4s – Access" in the page editor and a column in the page list: restrict a page to certain roles. Other users and visitors cannot open it (visitors are sent to the login, logged-in users see 404), it is missing from menus, lists and search and cannot be edited. Administrators always have access. Switched off: all restrictions are lifted (the settings stay saved).' ),
 		),
+		'seo'          => array(
+			'SEO',
+			n4s_t( 'Feld „n4s – SEO“ im Seiteneditor: eine Seite auf „noindex“ setzen (nicht in Suchmaschinen, nicht in der Sitemap), dazu Twitter/X-Tags mit Standardbild und Name (Karte in der Customize). Ist Yoast SEO oder Rank Math aktiv, fügt n4s nichts doppelt ein und liest und setzt noindex im Feld des SEO-Plugins. Ausgeschaltet: keine Wirkung; die Angaben bleiben gespeichert.', 'Field "n4s – SEO" in the page editor: set a page to "noindex" (not in search engines, not in the sitemap), plus Twitter/X tags with a default image and handle (card in Customize). If Yoast SEO or Rank Math is active, n4s adds nothing twice and reads and sets noindex in the SEO plugin field. Switched off: no effect; the settings stay saved.' ),
+		),
 		'barmenu'      => array(
 			n4s_t( 'n4s Admin-Dropdown', 'n4s admin dropdown' ),
 			n4s_t( 'Eintrag „n4s“ mit Untermenü (Übersicht, Funktionen, Apps, Sicherheit, Snippets, Customize) im Dropdown des Seitennamens in der Admin-Leiste oben, im Admin-Bereich und auf der Website. Ausgeschaltet: der Eintrag verschwindet; das Menü „Admin-Leiste“ der WP-Customize bleibt davon unberührt.', 'Entry "n4s" with sub-menu (overview, features, apps, security, snippets, theme) in the site name dropdown of the admin bar at the top, in the admin area and on the website. Switched off: the entry disappears; the "Admin bar" menu of the WP-Customize is not affected.' ),
@@ -1069,13 +1074,16 @@ function n4s_apps_tab_features() {
 function n4s_apps_tab_customize() {
 	echo '<h2>Customize</h2>';
 	echo '<h3>' . esc_html( n4s_t( 'Funktionen', 'Features' ) ) . '</h3>';
-	$keys = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess' );
+	$keys = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess', 'seo' );
 	if ( n4s_feature_on( 'theme' ) && function_exists( 'n4s_theme_simple_mods' ) ) {
 		foreach ( n4s_theme_simple_mods() as $m ) {
 			$keys[] = 'mod_' . $m;
 		}
 	}
 	n4s_apps_features_form( $keys, 'n4s-theme' );
+	if ( n4s_feature_on( 'seo' ) && function_exists( 'n4s_seo_card' ) ) {
+		n4s_seo_card();
+	}
 	echo '<h3 style="margin-top:28px">WP-Customize</h3>';
 	if ( n4s_feature_on( 'theme' ) && function_exists( 'n4s_theme_render' ) ) {
 		n4s_theme_render();
