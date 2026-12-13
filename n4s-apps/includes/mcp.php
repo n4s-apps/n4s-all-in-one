@@ -34,6 +34,7 @@ function n4s_mcp_groups() {
 		'maintenance' => n4s_t( 'Wartungsmodus ein-/ausschalten und planen', 'Switch maintenance mode on/off and schedule' ),
 		'apps'     => n4s_t( 'Apps aktivieren/deaktivieren', 'Activate/deactivate apps' ),
 		'backup'   => n4s_t( 'Backup starten', 'Start a backup' ),
+		'seo'      => n4s_t( 'SEO (noindex, nofollow, Titel, Beschreibung, Twitter/X-Standardwerte)', 'SEO (noindex, nofollow, title, description, Twitter/X defaults)' ),
 		'cf7'      => n4s_t( 'Contact Form 7 (Formulare ändern und anlegen, kein Löschen)', 'Contact Form 7 (edit and create forms, no deleting)' ),
 		'media'    => n4s_t( 'Medien hochladen, ändern und ersetzen (kein Löschen)', 'Upload, edit and replace media (no deleting)' ),
 	);
@@ -60,7 +61,7 @@ function n4s_mcp_defs() {
 		'n4s_get_security_settings' => array( 'Schutzeinstellungen (Anmeldeschutz, Härtung). Mailadresse und Sperrliste werden nicht ausgegeben (Sperrliste nur als Anzahl).', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_get_security' ),
 		'n4s_list_snippets'         => array( 'Snippets (Shortcodes) mit Titel, Shortcode und Status an/aus.', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_list_snippets' ),
 		'n4s_suggest_colors'        => array( 'Farbvorschläge für ein Farbschema (Hell, Dunkel, Komplementär, nur Berechnung, es wird nichts gespeichert). Ohne Angabe aus dem aktiven Theme gelesen, mit accent aus einer Hauptfarbe.', array( 'type' => 'object', 'properties' => array( 'accent' => array( 'type' => 'string', 'description' => 'Hauptfarbe als #rrggbb (optional).' ) ) ), '', 'n4s_mcp_t_suggest' ),
-		'n4s_set_features'          => array( 'Funktionen von n4s Apps ein-/ausschalten (apps, security, dup, mediareplace, login, admincolor, theme, barmenu, pageaccess, snippets, maintenance, backup). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'apps' => $bool, 'security' => $bool, 'dup' => $bool, 'mediareplace' => $bool, 'login' => $bool, 'admincolor' => $bool, 'theme' => $bool, 'barmenu' => $bool, 'pageaccess' => $bool, 'snippets' => $bool, 'maintenance' => $bool ) ), 'features', 'n4s_mcp_t_set_features' ),
+		'n4s_set_features'          => array( 'Funktionen von n4s Apps ein-/ausschalten (apps, security, dup, mediareplace, login, admincolor, theme, barmenu, pageaccess, snippets, maintenance, backup, seo). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'apps' => $bool, 'security' => $bool, 'dup' => $bool, 'mediareplace' => $bool, 'login' => $bool, 'admincolor' => $bool, 'theme' => $bool, 'barmenu' => $bool, 'pageaccess' => $bool, 'snippets' => $bool, 'maintenance' => $bool, 'backup' => $bool, 'seo' => $bool ) ), 'features', 'n4s_mcp_t_set_features' ),
 		'n4s_set_theme_modules'     => array( 'Module der Theme-Engine ein-/ausschalten (menus, items, loginout, newtab, adminbar, widget, above, abovefooter, page, schemes). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'menus' => $bool, 'items' => $bool, 'loginout' => $bool, 'newtab' => $bool, 'adminbar' => $bool, 'widget' => $bool, 'above' => $bool, 'abovefooter' => $bool, 'page' => $bool, 'schemes' => $bool ) ), 'theme', 'n4s_mcp_t_set_modules' ),
 		'n4s_set_color_scheme'      => array( 'Farbschema 1 bis 3 ändern: Name und Farben (bg, text, accent, hover, light, dark, darktext, btntext, heading und weitere aus n4s_get_theme_settings, jeweils #rrggbb, leer = Theme-Wert). Optional als Standard setzen (default 1-3, 0 = keins).', array( 'type' => 'object', 'properties' => array( 'scheme' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 3 ), 'name' => array( 'type' => 'string' ), 'colors' => array( 'type' => 'object' ), 'default' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => 3 ) ), 'required' => array( 'scheme' ) ), 'theme', 'n4s_mcp_t_set_scheme' ),
 		'n4s_set_menu_assignment'   => array( 'Menü einer Theme-Stelle je Anmeldestatus und Rolle zuordnen. location = Stelle, gast / user = Menü-ID (-1 = kein Menü, 0 = Theme-Standard), roles = Objekt Rolle => Menü-ID.', array( 'type' => 'object', 'properties' => array( 'location' => array( 'type' => 'string' ), 'gast' => array( 'type' => 'integer' ), 'user' => array( 'type' => 'integer' ), 'roles' => array( 'type' => 'object' ) ), 'required' => array( 'location' ) ), 'theme', 'n4s_mcp_t_set_menu' ),
@@ -69,6 +70,8 @@ function n4s_mcp_defs() {
 		'n4s_set_snippets'          => array( 'Snippets ein-/ausschalten (Namen aus n4s_list_snippets). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'login' => $bool, 'link' => $bool, 'button' => $bool, 'menu' => $bool ) ), 'snippets', 'n4s_mcp_t_set_snippets' ),
 		'n4s_set_security'          => array( 'Schutzeinstellungen ändern (Zahlen und Schalter aus n4s_get_security_settings; Mailadresse, Sperrliste und IP-Quelle sind ausgenommen). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array_merge( array_fill_keys( array( 'retries', 'lockout_min', 'lockouts_long', 'long_hours', 'reset_hours', 'notify_fails' ), array( 'type' => 'integer' ) ), array_fill_keys( array( 'notify', 'show_left', 'enum', 'generic', 'xmlrpc', 'headers', 'hidever', 'noposts', 'nocomments', 'nonotices', 'homeredirect', 'logouthome', 'svg' ), array( 'type' => 'boolean' ) ) ) ), 'security', 'n4s_mcp_t_set_security' ),
 		'n4s_toggle_app'            => array( 'App aktivieren oder deaktivieren (app aus n4s_list_apps). Löschen, Hochladen und Ändern von Code sind nicht möglich.', array( 'type' => 'object', 'properties' => array( 'app' => array( 'type' => 'string' ), 'active' => $bool ), 'required' => array( 'app', 'active' ) ), 'apps', 'n4s_mcp_t_toggle_app' ),
+		'n4s_get_seo'               => array( 'SEO: aktives SEO-Plugin (yoast, rankmath oder leer), Funktion an/aus, Seiten mit noindex (ID, Titel), Einstellungen (Standardbild, Twitter/X-Name, Tags, Weiterleitungen) und je Seite mit post_id die Felder (Titel, Beschreibung, Canonical, Bild, noindex, nofollow). Nur lesen.', array( 'type' => 'object', 'properties' => array( 'post_id' => array( 'type' => 'integer' ) ) ), '', 'n4s_mcp_t_get_seo' ),
+		'n4s_set_seo'               => array( 'SEO ändern (Funktion „SEO“ muss an sein). Je Seite mit post_id: titel, beschreibung, canonical, bild (Medien-ID, 0 = keins), noindex, nofollow (Titel, Beschreibung, Canonical, Bild und nofollow nur ohne Yoast SEO/Rank Math; noindex wird dort in deren Feld geschrieben). Oder Listen noindex_setzen und noindex_aufheben (Seiten-IDs). Website: twitter_bild (Medien-ID), twitter_name (@Name), twitter, og, schema (Schalter), organisation, weiterleitungen (Text, eine Zeile „/alt/ => /neu/ | 301“). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'post_id' => array( 'type' => 'integer' ), 'titel' => array( 'type' => 'string' ), 'beschreibung' => array( 'type' => 'string' ), 'canonical' => array( 'type' => 'string' ), 'bild' => array( 'type' => 'integer' ), 'noindex' => $bool, 'nofollow' => $bool, 'noindex_setzen' => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ) ), 'noindex_aufheben' => array( 'type' => 'array', 'items' => array( 'type' => 'integer' ) ), 'twitter_bild' => array( 'type' => 'integer' ), 'twitter_name' => array( 'type' => 'string' ), 'twitter' => $bool, 'og' => $bool, 'schema' => $bool, 'organisation' => array( 'type' => 'string' ), 'weiterleitungen' => array( 'type' => 'string' ) ) ), 'seo', 'n4s_mcp_t_set_seo' ),
 		'n4s_list_backups'          => array( 'Backup: vorhandene Sicherungen (ID, Zeit, Inhalt, Größe, Ablage), laufender Auftrag, Zeitpläne und Speicherziele (ohne Zugangsdaten). Nur lesen.', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_list_backups' ),
 		'n4s_start_backup'          => array( 'Backup starten (Funktion „Backup“ muss an sein): teile = Liste aus db, plugins, themes, uploads, others, core (Standard: db); voll = true sichert alles (Vollbackup: alle Bestandteile und alle Tabellen). Der Auftrag läuft im Hintergrund weiter; Stand mit n4s_list_backups abfragen. Wiederherstellen und Löschen sind nur im Tab „Backup“ möglich.', array( 'type' => 'object', 'properties' => array( 'teile' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ), 'voll' => $bool ) ), 'backup', 'n4s_mcp_t_start_backup' ),
 		'n4s_cf7_list'              => array( 'Contact Form 7: Formulare mit ID, Titel, Kürzel (Shortcode), Sprache und Feldern (nur Lesen). Mit id: vollständige Einstellungen eines Formulars (Template, Mail, Mail 2, Meldungen). Nur wenn Contact Form 7 aktiv ist.', array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'integer' ) ) ), '', 'n4s_mcp_t_cf7_list' ),
@@ -695,7 +698,7 @@ function n4s_mcp_done( $before, $after ) {
 function n4s_mcp_t_set_features( $a ) {
 	$cur    = n4s_features();
 	$before = $cur;
-	foreach ( array( 'apps', 'security', 'dup', 'mediareplace', 'login', 'admincolor', 'theme', 'barmenu', 'pageaccess', 'snippets', 'maintenance', 'backup' ) as $k ) {
+	foreach ( array( 'apps', 'security', 'dup', 'mediareplace', 'login', 'admincolor', 'theme', 'barmenu', 'pageaccess', 'snippets', 'maintenance', 'backup', 'seo' ) as $k ) {
 		if ( isset( $a[ $k ] ) ) {
 			$cur[ $k ] = filter_var( $a[ $k ], FILTER_VALIDATE_BOOLEAN ) ? 1 : 0;
 		}
@@ -869,6 +872,92 @@ function n4s_mcp_t_set_maintenance( $a ) {
 		n4s_maint_tick();
 	}
 	return n4s_mcp_done( $before, n4s_mcp_maint_view() );
+}
+
+function n4s_mcp_t_get_seo( $a ) {
+	$on  = function_exists( 'n4s_seo_opt' );
+	$out = array( 'funktion_an' => $on, 'seo_plugin' => $on ? n4s_seo_engine() : '', 'noindex' => array(), 'einstellungen' => array() );
+	if ( ! $on ) {
+		return $out;
+	}
+	foreach ( n4s_seo_noindex_ids() as $id ) {
+		$out['noindex'][] = array( 'id' => $id, 'titel' => get_the_title( $id ) );
+	}
+	$out['einstellungen'] = n4s_seo_opt();
+	if ( ! empty( $a['post_id'] ) ) {
+		$id = (int) $a['post_id'];
+		$out['seite'] = array( 'id' => $id, 'titel' => n4s_seo_get( $id, 'title' ), 'beschreibung' => n4s_seo_get( $id, 'desc' ), 'canonical' => n4s_seo_get( $id, 'canonical' ), 'bild' => (int) n4s_seo_get( $id, 'image' ), 'noindex' => n4s_seo_noindex( $id ), 'nofollow' => n4s_seo_nofollow( $id ) );
+	}
+	return $out;
+}
+
+function n4s_mcp_t_set_seo( $a ) {
+	if ( ! function_exists( 'n4s_seo_opt' ) ) {
+		return new WP_Error( 'n4s_off', 'Feature "seo" is switched off.' );
+	}
+	$before = n4s_mcp_t_get_seo( array( 'post_id' => isset( $a['post_id'] ) ? $a['post_id'] : 0 ) );
+	$types  = n4s_seo_types();
+	foreach ( array( 'noindex_setzen' => true, 'noindex_aufheben' => false ) as $k => $on ) {
+		foreach ( isset( $a[ $k ] ) && is_array( $a[ $k ] ) ? $a[ $k ] : array() as $id ) {
+			$p = get_post( (int) $id );
+			if ( $p && in_array( $p->post_type, $types, true ) ) {
+				n4s_seo_set_noindex( $p->ID, $on );
+			}
+		}
+	}
+	if ( ! empty( $a['post_id'] ) ) {
+		$p = get_post( (int) $a['post_id'] );
+		if ( ! $p || ! in_array( $p->post_type, $types, true ) ) {
+			return new WP_Error( 'n4s_bad', 'post_id: page or post not found.' );
+		}
+		if ( isset( $a['noindex'] ) ) {
+			n4s_seo_set_noindex( $p->ID, filter_var( $a['noindex'], FILTER_VALIDATE_BOOLEAN ) );
+		}
+		if ( '' === n4s_seo_engine() ) {
+			$map = array( 'titel' => 'title', 'beschreibung' => 'desc', 'canonical' => 'canonical', 'bild' => 'image' );
+			$f   = n4s_seo_fields();
+			foreach ( $map as $in => $key ) {
+				if ( ! isset( $a[ $in ] ) ) {
+					continue;
+				}
+				$v = 'canonical' === $in ? esc_url_raw( (string) $a[ $in ] ) : ( 'bild' === $in ? ( absint( $a[ $in ] ) && wp_attachment_is_image( absint( $a[ $in ] ) ) ? (string) absint( $a[ $in ] ) : '' ) : ( 'beschreibung' === $in ? sanitize_textarea_field( (string) $a[ $in ] ) : sanitize_text_field( (string) $a[ $in ] ) ) );
+				if ( '' === $v ) {
+					delete_post_meta( $p->ID, $f[ $key ] );
+				} else {
+					update_post_meta( $p->ID, $f[ $key ], $v );
+				}
+			}
+			if ( isset( $a['nofollow'] ) ) {
+				if ( filter_var( $a['nofollow'], FILTER_VALIDATE_BOOLEAN ) ) {
+					update_post_meta( $p->ID, '_n4s_nofollow', '1' );
+				} else {
+					delete_post_meta( $p->ID, '_n4s_nofollow' );
+				}
+			}
+		}
+	}
+	$o = n4s_seo_opt();
+	if ( isset( $a['twitter_bild'] ) ) {
+		$img           = absint( $a['twitter_bild'] );
+		$o['tw_image'] = ( $img && wp_attachment_is_image( $img ) ) ? $img : 0;
+	}
+	if ( isset( $a['twitter_name'] ) ) {
+		$n            = sanitize_text_field( (string) $a['twitter_name'] );
+		$o['tw_site'] = preg_match( '/^@?[A-Za-z0-9_]{1,15}$/', $n ) ? ( '@' === $n[0] ? $n : '@' . $n ) : '';
+	}
+	foreach ( array( 'twitter', 'og', 'schema' ) as $k ) {
+		if ( isset( $a[ $k ] ) ) {
+			$o[ $k ] = filter_var( $a[ $k ], FILTER_VALIDATE_BOOLEAN ) ? 1 : 0;
+		}
+	}
+	if ( isset( $a['organisation'] ) ) {
+		$o['org_name'] = sanitize_text_field( (string) $a['organisation'] );
+	}
+	if ( isset( $a['weiterleitungen'] ) ) {
+		$o['redirects'] = n4s_seo_parse_redirects( (string) $a['weiterleitungen'] );
+	}
+	update_option( 'n4s_seo', $o, false );
+	return n4s_mcp_done( $before, n4s_mcp_t_get_seo( array( 'post_id' => isset( $a['post_id'] ) ? $a['post_id'] : 0 ) ) );
 }
 
 function n4s_mcp_t_set_snippets( $a ) {
