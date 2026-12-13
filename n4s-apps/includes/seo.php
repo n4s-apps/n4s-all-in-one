@@ -452,7 +452,18 @@ add_action(
 	2
 );
 
-/* ------------------------------------------------------------------ Einstellungen (Karte im Tab Customize) */
+/* ------------------------------------------------------------------ Einstellungen (eigener Tab „SEO“) */
+
+if ( is_admin() ) {
+	add_filter(
+		'n4s_apps_tabs',
+		function ( $t ) {
+			$t['seo'] = array( 'page' => 'n4s-seo', 'label' => 'SEO', 'render' => 'n4s_seo_card' );
+			return $t;
+		}
+	);
+}
+
 
 add_action(
 	'admin_post_n4s_seo_save',
@@ -481,14 +492,14 @@ add_action(
 			false
 		);
 		n4s_apps_notice( 'success', n4s_t( 'SEO-Einstellungen gespeichert.', 'SEO settings saved.' ) );
-		n4s_apps_back( false, 'n4s-theme' );
+		n4s_apps_back( false, 'n4s-seo' );
 	}
 );
 
 function n4s_seo_card() {
 	$o   = n4s_seo_opt();
 	$eng = n4s_seo_engine();
-	echo '<div class="n4s-card"><h3>SEO</h3>';
+	echo '<h2>SEO</h2><div class="n4s-card">';
 	if ( '' !== $eng ) {
 		echo '<p>' . esc_html( n4s_t( 'Yoast SEO oder Rank Math ist aktiv. Titel, Beschreibung, Robots, Open Graph, Twitter/X, Schema und Sitemap kommen von dort, n4s fügt nichts doppelt ein. noindex lesen und setzen kann n4s weiterhin (auch über die KI-Anbindung); es landet im Feld des SEO-Plugins. Weiterleitungen gelten auch mit SEO-Plugin.', 'Yoast SEO or Rank Math is active. Title, description, robots, Open Graph, Twitter/X, schema and sitemap come from there, n4s adds nothing twice. n4s can still read and set noindex (also via the AI connection); it is stored in the SEO plugin field. Redirects also work with an SEO plugin.' ) ) . '</p>';
 	} else {
