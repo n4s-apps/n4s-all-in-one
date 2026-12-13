@@ -811,6 +811,7 @@ function n4s_apps_shell( $tab ) {
 			'security' => n4s_t( 'Anmeldeschutz und Härtung', 'Login protection and hardening' ),
 			'snippets' => n4s_t( 'Shortcodes für Anmeldung, Links und Buttons', 'Shortcodes for login, links and buttons' ),
 			'maintenance' => n4s_t( 'Wartungsmodus mit Wartungsseiten, Zeitplan und Freigabelinks', 'Maintenance mode with maintenance pages, schedule and access links' ),
+			'seo'      => n4s_t( 'Titel, Beschreibung, noindex, Twitter/X, Schema und Weiterleitungen', 'Title, description, noindex, Twitter/X, schema and redirects' ),
 			'backup'   => n4s_t( 'Sichern und Wiederherstellen von Datenbank und Dateien', 'Back up and restore database and files' ),
 			'theme'    => n4s_t( 'Weitere Funktionen, Menüs, Farbschemata und Seitengestaltung', 'More features, menus, color schemes and page design' ),
 			'ki'       => n4s_t( 'Anbindung an Royal MCP für KI-Assistenten', 'Connection to Royal MCP for AI assistants' ),
@@ -1014,7 +1015,7 @@ function n4s_apps_feature_rows() {
 		),
 		'seo'          => array(
 			'SEO',
-			n4s_t( 'Feld „n4s – SEO“ im Seiteneditor: eine Seite auf „noindex“ setzen (nicht in Suchmaschinen, nicht in der Sitemap), dazu Twitter/X-Tags mit Standardbild und Name (Karte in der Customize). Ist Yoast SEO oder Rank Math aktiv, fügt n4s nichts doppelt ein und liest und setzt noindex im Feld des SEO-Plugins. Ausgeschaltet: keine Wirkung; die Angaben bleiben gespeichert.', 'Field "n4s – SEO" in the page editor: set a page to "noindex" (not in search engines, not in the sitemap), plus Twitter/X tags with a default image and handle (card in Customize). If Yoast SEO or Rank Math is active, n4s adds nothing twice and reads and sets noindex in the SEO plugin field. Switched off: no effect; the settings stay saved.' ),
+			n4s_t( 'Eigener Tab „SEO“ und Feld „n4s – SEO“ im Seiteneditor: eine Seite auf „noindex“ setzen (nicht in Suchmaschinen, nicht in der Sitemap), dazu Twitter/X-Tags mit Standardbild und Name, Weiterleitungen (Einstellungen im Tab SEO). Ist Yoast SEO oder Rank Math aktiv, fügt n4s nichts doppelt ein und liest und setzt noindex im Feld des SEO-Plugins. Ausgeschaltet: keine Wirkung; die Angaben bleiben gespeichert.', 'Own tab "SEO" and field "n4s – SEO" in the page editor: set a page to "noindex" (not in search engines, not in the sitemap), plus Twitter/X tags with a default image and handle, redirects (settings in the SEO tab). If Yoast SEO or Rank Math is active, n4s adds nothing twice and reads and sets noindex in the SEO plugin field. Switched off: no effect; the settings stay saved.' ),
 		),
 		'barmenu'      => array(
 			n4s_t( 'n4s Admin-Dropdown', 'n4s admin dropdown' ),
@@ -1067,23 +1068,20 @@ function n4s_apps_features_form( $keys, $back ) {
 /** Tab Funktionen: Apps, Sicherheit, Snippets, WP-Customize und KI-Anbindung ein-/ausschalten, Plugin-Update. */
 function n4s_apps_tab_features() {
 	echo '<h2>' . esc_html( n4s_t( 'Funktionen', 'Features' ) ) . '</h2>';
-	n4s_apps_features_form( array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'theme', 'mcp' ), 'n4s-features' );
+	n4s_apps_features_form( array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'seo', 'theme', 'mcp' ), 'n4s-features' );
 }
 
 /** Tab Customize: oben „Funktionen“ (ohne eigene Einstellungen), darunter WP-Customize mit Einstellungen. */
 function n4s_apps_tab_customize() {
 	echo '<h2>Customize</h2>';
 	echo '<h3>' . esc_html( n4s_t( 'Funktionen', 'Features' ) ) . '</h3>';
-	$keys = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess', 'seo' );
+	$keys = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess' );
 	if ( n4s_feature_on( 'theme' ) && function_exists( 'n4s_theme_simple_mods' ) ) {
 		foreach ( n4s_theme_simple_mods() as $m ) {
 			$keys[] = 'mod_' . $m;
 		}
 	}
 	n4s_apps_features_form( $keys, 'n4s-theme' );
-	if ( n4s_feature_on( 'seo' ) && function_exists( 'n4s_seo_card' ) ) {
-		n4s_seo_card();
-	}
 	echo '<h3 style="margin-top:28px">WP-Customize</h3>';
 	if ( n4s_feature_on( 'theme' ) && function_exists( 'n4s_theme_render' ) ) {
 		n4s_theme_render();

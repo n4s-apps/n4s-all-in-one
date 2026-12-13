@@ -147,13 +147,13 @@ function n4s_apps_ui_plugin_dialog( $newer ) {
 function n4s_apps_tab_overview() {
 	n4s_apps_refresh_updates();
 	$f      = n4s_features();
-	$keys   = array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'theme', 'mcp' ); // wie im Tab Funktionen (die weiteren Funktionen stehen im Tab Customize)
+	$keys   = array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'seo', 'theme', 'mcp' ); // wie im Tab Funktionen (die weiteren Funktionen stehen im Tab Customize)
 	$active = 0;
 	foreach ( $keys as $k ) {
 		$active += empty( $f[ $k ] ) ? 0 : 1;
 	}
 	// Customize-Funktionen: die Funktionen ohne eigene Einstellungen (Tab Customize) und die Module der WP-Customize-Funktion.
-	$ckeys   = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess', 'seo' );
+	$ckeys   = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess' );
 	$cmods   = array( 'menus', 'items', 'loginout', 'adminbar', 'widget', 'above', 'abovefooter', 'page', 'schemes' );
 	$cactive = 0;
 	foreach ( $ckeys as $k ) {
@@ -260,6 +260,12 @@ function n4s_apps_tab_overview() {
 		echo n4s_apps_ui_status( true, n4s_t( 'Wartungsmodus', 'Maintenance mode' ), $mtxt, 'n4s-maintenance' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	} else {
 		echo n4s_apps_ui_status( false, n4s_t( 'Wartungsmodus', 'Maintenance mode' ), $off, 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+	if ( ! empty( $f['seo'] ) && function_exists( 'n4s_seo_noindex_ids' ) ) {
+		$se = n4s_seo_engine();
+		echo n4s_apps_ui_status( true, 'SEO', ( $se ? ( 'yoast' === $se ? 'Yoast SEO' : 'Rank Math' ) . ' · ' : '' ) . sprintf( n4s_t( '%d Seiten mit noindex', '%d pages with noindex' ), count( n4s_seo_noindex_ids() ) ), 'n4s-seo' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	} else {
+		echo n4s_apps_ui_status( false, 'SEO', $off, 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	$con = ( ! empty( $f['theme'] ) && function_exists( 'n4s_theme_opt' ) ) ? n4s_theme_opt()['on'] : array();
 	$mon = 0;
