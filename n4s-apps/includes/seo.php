@@ -540,6 +540,11 @@ add_action(
 	}
 );
 
+/** Adresse der XML-Sitemap: Yoast SEO und Rank Math haben eine eigene, sonst die von WordPress. */
+function n4s_seo_sitemap_url() {
+	return '' !== n4s_seo_engine() ? home_url( '/sitemap_index.xml' ) : home_url( '/wp-sitemap.xml' );
+}
+
 function n4s_seo_card() {
 	$o   = n4s_seo_opt();
 	$eng = n4s_seo_engine();
@@ -599,6 +604,31 @@ function n4s_seo_card() {
 		'',
 		'<div class="n4s-seo-in"><input type="text" name="google" value="' . esc_attr( $o['google'] ) . '" class="regular-text"></div>'
 	);
+	$code = $o['google'];
+	$gsc  = 'https://search.google.com/search-console?resource_id=' . rawurlencode( home_url( '/' ) );
+	n4s_apps_ui_row(
+		n4s_t( 'Stand der Bestätigung', 'Verification status' ),
+		'' !== $code ? n4s_t( 'Der Bestätigungscode ist hinterlegt und steht im Kopf der Startseite. Jetzt in der Search Console auf „Bestätigen“ klicken.', 'The verification code is stored and appears in the head of the front page. Now click "Verify" in Search Console.' ) : n4s_t( 'Es ist noch kein Code hinterlegt. In der Search Console die Methode „HTML-Tag“ wählen, den Code oben einfügen und speichern.', 'No code is stored yet. In Search Console choose the "HTML tag" method, paste the code above and save.' ),
+		'<span class="n4s-pill ' . ( '' !== $code ? 'g' : 'x' ) . '">' . esc_html( '' !== $code ? n4s_t( 'Code hinterlegt', 'Code stored' ) : n4s_t( 'Kein Code', 'No code' ) ) . '</span> <a class="button" href="' . esc_url( $gsc ) . '" target="_blank" rel="noopener">' . esc_html( n4s_t( 'Google Search Console öffnen', 'Open Google Search Console' ) ) . '</a>'
+	);
+	$sm   = n4s_seo_sitemap_url();
+	$path = ltrim( (string) wp_parse_url( $sm, PHP_URL_PATH ), '/' );
+	$cp   = function ( $val ) {
+		return '<input type="text" readonly value="' . esc_attr( $val ) . '" class="regular-text code n4s-seo-copyval" style="width:300px;max-width:100%"> <button type="button" class="button n4s-seo-copy" data-done="' . esc_attr( n4s_t( 'Kopiert', 'Copied' ) ) . '">' . esc_html( n4s_t( 'Kopieren', 'Copy' ) ) . '</button>';
+	};
+	n4s_apps_ui_row(
+		n4s_t( 'Sitemap für Google', 'Sitemap for Google' ),
+		n4s_t( 'In der Search Console unter „Sitemaps“ eintragen. Google erwartet nur den Pfad hinter der Domain.', 'Enter in Search Console under "Sitemaps". Google expects only the path after the domain.' ),
+		'',
+		'<div class="n4s-seo-in">' . $cp( $path ) . '</div>'
+	);
+	n4s_apps_ui_row(
+		n4s_t( 'Sitemap für Bing', 'Sitemap for Bing' ),
+		n4s_t( 'In den Bing Webmaster Tools unter „Sitemaps“ eintragen. Bing erwartet die vollständige Adresse.', 'Enter in Bing Webmaster Tools under "Sitemaps". Bing expects the full address.' ),
+		'<a class="button" href="https://www.bing.com/webmasters" target="_blank" rel="noopener">' . esc_html( n4s_t( 'Bing Webmaster Tools öffnen', 'Open Bing Webmaster Tools' ) ) . '</a>',
+		'<div class="n4s-seo-in">' . $cp( $sm ) . ' <a href="' . esc_url( $sm ) . '" target="_blank" rel="noopener">' . esc_html( n4s_t( 'Sitemap ansehen', 'View sitemap' ) ) . '</a></div>'
+	);
+	echo '<script>(function(){document.addEventListener("click",function(e){var b=e.target.closest(".n4s-seo-copy");if(!b)return;e.preventDefault();var i=b.parentNode.querySelector(".n4s-seo-copyval"),t=i.value,o=b.textContent;function ok(){b.textContent=b.dataset.done;setTimeout(function(){b.textContent=o},1500)}i.select();if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(ok,function(){document.execCommand("copy");ok()})}else{document.execCommand("copy");ok()}})})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';
 	$lines = array();
 	foreach ( $o['redirects'] as $r ) {
@@ -617,11 +647,6 @@ function n4s_seo_card() {
 	echo '</div></form>';
 	$ids = n4s_seo_noindex_ids();
 	echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Stand', 'Status' ) ) . '</h3>';
-	n4s_apps_ui_row(
-		n4s_t( 'Sitemap', 'Sitemap' ),
-		n4s_t( 'Die XML-Sitemap von WordPress bleibt aktiv. Sie listet alle Seiten auf, die Suchmaschinen sehen sollen; Seiten mit noindex fehlen darin.', 'The WordPress XML sitemap stays active. It lists all pages search engines should see; pages with noindex are left out.' ),
-		'<a class="button" href="' . esc_url( home_url( '/wp-sitemap.xml' ) ) . '" target="_blank" rel="noopener">' . esc_html( n4s_t( 'Öffnen', 'Open' ) ) . '</a>'
-	);
 	$list = '';
 	if ( $ids ) {
 		$list = '<ul class="n4s-seo-list">';
