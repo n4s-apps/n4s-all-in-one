@@ -45,8 +45,17 @@ function n4s_apps_validate_code( $code ) {
 	if ( ! n4s_apps_meta( $code )['slugs'] ) {
 		return n4s_t( 'Der App-Name (Slug) muss in n4s_register_app( \'name\', … ) als feste Zeichenkette stehen.', 'The app slug must be a literal string in n4s_register_app( \'name\', … ).' );
 	}
+	// Die Syntaxprüfung zerlegt die ganze Datei in Tokens (bei großen Apps 20 MB und mehr): Speichergrenze anheben
+	// (wie WordPress im Admin), vorher Zwischenspeicher freigeben und das Ergebnis sofort verwerfen.
+	if ( function_exists( 'wp_raise_memory_limit' ) ) {
+		wp_raise_memory_limit( 'admin' );
+	}
+	if ( function_exists( 'gc_collect_cycles' ) ) {
+		gc_collect_cycles();
+	}
 	try {
-		token_get_all( $code, TOKEN_PARSE );
+		$tokens = token_get_all( $code, TOKEN_PARSE );
+		unset( $tokens );
 	} catch ( ParseError $e ) {
 		return n4s_t( 'PHP-Syntaxfehler in Zeile ', 'PHP syntax error on line ' ) . $e->getLine() . ': ' . $e->getMessage();
 	}
