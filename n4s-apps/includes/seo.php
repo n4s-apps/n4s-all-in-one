@@ -39,6 +39,7 @@ function n4s_seo_opt() {
 		'og'        => isset( $o['og'] ) ? (int) $o['og'] : 0,
 		'schema'    => isset( $o['schema'] ) ? (int) $o['schema'] : 0,
 		'org_name'  => isset( $o['org_name'] ) ? (string) $o['org_name'] : '',
+		'google'    => isset( $o['google'] ) ? (string) $o['google'] : '',
 		'redirects' => isset( $o['redirects'] ) && is_array( $o['redirects'] ) ? $o['redirects'] : array(),
 	);
 }
@@ -278,6 +279,28 @@ add_action(
 	5
 );
 
+/** Google-Verifizierung (Search Console): Meta-Tag nur auf der Startseite, unabhängig vom SEO-Plugin. */
+function n4s_seo_clean_google( $v ) {
+	$v = trim( (string) $v );
+	if ( preg_match( '/content\s*=\s*["\']([^"\']+)["\']/i', $v, $m ) ) {
+		$v = $m[1]; // ganzes Meta-Tag eingefügt: nur den Code übernehmen
+	}
+	$v = trim( $v );
+	return preg_match( '/^[A-Za-z0-9_\-]{10,100}$/', $v ) ? $v : '';
+}
+
+add_action(
+	'wp_head',
+	function () {
+		$o = n4s_seo_opt();
+		if ( '' === $o['google'] || ! is_front_page() ) {
+			return;
+		}
+		echo '<meta name="google-site-verification" content="' . esc_attr( $o['google'] ) . '" />' . "\n";
+	},
+	1
+);
+
 /** Strukturierte Daten (JSON-LD): WebSite und Organisation, dazu WebPage der aktuellen Seite. */
 add_action(
 	'wp_head',
@@ -507,6 +530,7 @@ add_action(
 				'og'        => empty( $_POST['og'] ) ? 0 : 1,
 				'schema'    => empty( $_POST['schema'] ) ? 0 : 1,
 				'org_name'  => isset( $_POST['org_name'] ) ? sanitize_text_field( wp_unslash( $_POST['org_name'] ) ) : '',
+				'google'    => n4s_seo_clean_google( isset( $_POST['google'] ) ? sanitize_text_field( wp_unslash( $_POST['google'] ) ) : '' ),
 				'redirects' => n4s_seo_parse_redirects( isset( $_POST['redirects'] ) ? wp_unslash( $_POST['redirects'] ) : '' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 			),
 			false
@@ -568,6 +592,14 @@ function n4s_seo_card() {
 	} else {
 		echo '<input type="hidden" name="twitter" value="' . esc_attr( $o['twitter'] ) . '"><input type="hidden" name="og" value="' . esc_attr( $o['og'] ) . '"><input type="hidden" name="schema" value="' . esc_attr( $o['schema'] ) . '"><input type="hidden" name="tw_image" value="' . esc_attr( $o['tw_image'] ) . '"><input type="hidden" name="tw_site" value="' . esc_attr( $o['tw_site'] ) . '"><input type="hidden" name="org_name" value="' . esc_attr( $o['org_name'] ) . '">';
 	}
+	echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Google Search Console', 'Google Search Console' ) ) . '</h3>';
+	n4s_apps_ui_row(
+		n4s_t( 'Bestätigungscode', 'Verification code' ),
+		n4s_t( 'Zum Bestätigen Ihrer Website in der Google Search Console. Fügen Sie den Code aus dem Meta-Tag ein (der Teil nach content=) oder das ganze Tag. Es erscheint nur auf der Startseite. Leer = nichts wird ausgegeben.', 'To verify your website in Google Search Console. Paste the code from the meta tag (the part after content=) or the whole tag. It appears on the front page only. Empty = nothing is output.' ),
+		'',
+		'<div class="n4s-seo-in"><input type="text" name="google" value="' . esc_attr( $o['google'] ) . '" class="regular-text"></div>'
+	);
+	echo '</div>';
 	$lines = array();
 	foreach ( $o['redirects'] as $r ) {
 		$lines[] = $r['from'] . ' => ' . $r['to'] . ( 301 !== (int) $r['code'] ? ' | ' . (int) $r['code'] : '' );
