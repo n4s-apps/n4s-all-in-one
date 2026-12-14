@@ -402,6 +402,7 @@ function n4s_apps_catalog_fetch( $e ) {
 		return $r;
 	}
 	$code = $r['body'];
+	unset( $r );
 	if ( strlen( $code ) > 2097152 ) {
 		return new WP_Error( 'n4s_catalog', n4s_t( 'Die Datei ist größer als 2048 KB.', 'The file is larger than 2048 KB.' ) );
 	}
@@ -437,7 +438,6 @@ function n4s_apps_catalog_apply( $e, $mode ) {
 		}
 		$name = substr( $have[ $slug ], 5 );
 		$path = N4S_APPS_USER_DIR . $name;
-		$old  = (string) file_get_contents( $path );
 	} else {
 		$name = $slug . '.php';
 		$path = N4S_APPS_USER_DIR . $name;
@@ -449,12 +449,15 @@ function n4s_apps_catalog_apply( $e, $mode ) {
 	if ( is_wp_error( $code ) ) {
 		return $code;
 	}
-	$ok = n4s_apps_validate_code( $code );
+	$have = null; // Liste nicht mehr nötig, Speicher freigeben
+	$ok   = n4s_apps_validate_code( $code );
 	if ( true !== $ok ) {
 		return new WP_Error( 'n4s_catalog', $ok );
 	}
 	if ( 'update' === $mode ) {
+		$old = (string) file_get_contents( $path ); // erst nach der Syntaxprüfung laden (Speicherspitze vermeiden)
 		$cmp = n4s_apps_compare( $old, $code, $name, '' );
+		unset( $old );
 		if ( $cmp['error'] ) {
 			return new WP_Error( 'n4s_catalog', $cmp['error'] );
 		}
