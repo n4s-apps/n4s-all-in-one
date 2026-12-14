@@ -397,7 +397,7 @@ function n4s_apps_catalog_list() {
 
 /** Lädt die Datei eines Katalog-Eintrags und prüft Größe, Hash, Signatur, Slug und Version. Gibt den Code oder WP_Error zurück. */
 function n4s_apps_catalog_fetch( $e ) {
-	$r = n4s_apps_request( $e['download'], $e['base'], 1048577 );
+	$r = n4s_apps_request( $e['download'], $e['base'], 2097153 ); // 2048 KB + 1 Byte: größere Dateien werden erkannt, nicht abgeschnitten
 	if ( is_wp_error( $r ) ) {
 		return $r;
 	}
