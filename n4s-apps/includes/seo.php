@@ -628,6 +628,34 @@ function n4s_seo_card() {
 		'<a class="button" href="https://www.bing.com/webmasters" target="_blank" rel="noopener">' . esc_html( n4s_t( 'Bing Webmaster Tools öffnen', 'Open Bing Webmaster Tools' ) ) . '</a>',
 		'<div class="n4s-seo-in">' . $cp( $sm ) . ' <a href="' . esc_url( $sm ) . '" target="_blank" rel="noopener">' . esc_html( n4s_t( 'Sitemap ansehen', 'View sitemap' ) ) . '</a></div>'
 	);
+	$li = function ( $items ) {
+		return '<ol style="margin:6px 0 0 18px">' . implode( '', array_map( function ( $t ) {
+			return '<li>' . $t . '</li>';
+		}, $items ) ) . '</ol>';
+	};
+	$e = 'esc_html';
+	echo '<details style="margin-top:10px"><summary>' . esc_html( n4s_t( 'So tragen Sie die Sitemap bei Google und Bing ein', 'How to submit the sitemap to Google and Bing' ) ) . '</summary>';
+	echo '<p>' . esc_html( n4s_t( 'Die Sitemap ist die Liste aller Seiten, die Suchmaschinen kennen sollen. Wenn Sie sie bei Google und Bing eintragen, finden beide neue und geänderte Seiten schneller. Das geht einmal pro Suchmaschine; danach holen sie die Sitemap selbst regelmäßig ab.', 'The sitemap is the list of all pages search engines should know. If you submit it to Google and Bing, both find new and changed pages faster. You do this once per search engine; after that they fetch the sitemap on their own.' ) ) . '</p>';
+	echo '<h4 style="margin:12px 0 0">' . esc_html( n4s_t( 'Google Search Console', 'Google Search Console' ) ) . '</h4>';
+	echo $li( array( // phpcs:ignore WordPress.Security.EscapeOutput
+		$e( n4s_t( 'Website bestätigen (Bestätigungscode oben), dann die Search Console öffnen und Ihre Website auswählen.', 'Verify your website (verification code above), then open Search Console and select your website.' ) ),
+		$e( n4s_t( 'Im Menü links unter „Indexierung“ auf „Sitemaps“ klicken.', 'In the left menu under "Indexing" click "Sitemaps".' ) ),
+		$e( n4s_t( 'Bei „Neue Sitemap hinzufügen“ den Pfad eintragen: ', 'Under "Add a new sitemap" enter the path: ' ) ) . '<code>' . esc_html( $path ) . '</code>',
+		$e( n4s_t( 'Auf „Senden“ klicken. Der Status steht anfangs oft auf „Ausstehend“ und wechselt nach einiger Zeit auf „Erfolgreich“.', 'Click "Submit". The status often shows "Pending" at first and changes to "Success" after a while.' ) ),
+	) );
+	echo '<h4 style="margin:12px 0 0">' . esc_html( n4s_t( 'Bing Webmaster Tools', 'Bing Webmaster Tools' ) ) . '</h4>';
+	echo $li( array( // phpcs:ignore WordPress.Security.EscapeOutput
+		$e( n4s_t( 'Bei den Bing Webmaster Tools anmelden. Ist Ihre Website schon in der Google Search Console bestätigt, können Sie sie von dort importieren und sparen die erneute Bestätigung.', 'Sign in to Bing Webmaster Tools. If your website is already verified in Google Search Console, you can import it from there and skip the verification.' ) ),
+		$e( n4s_t( 'Website auswählen und im Menü auf „Sitemaps“ gehen.', 'Select your website and go to "Sitemaps" in the menu.' ) ),
+		$e( n4s_t( 'Die vollständige Adresse eintragen (Bing braucht anders als Google die ganze Adresse): ', 'Enter the full address (unlike Google, Bing needs the whole address): ' ) ) . '<code>' . esc_html( $sm ) . '</code>',
+		$e( n4s_t( 'Absenden. Optional lässt sich zusätzlich „IndexNow“ einschalten: Damit meldet die Website neue und geänderte Seiten sofort an Bing. Es ergänzt die Sitemap, ersetzt sie aber nicht.', 'Submit. Optionally you can also switch on "IndexNow": it reports new and changed pages to Bing right away. It complements the sitemap but does not replace it.' ) ),
+	) );
+	echo '<h4 style="margin:12px 0 0">' . esc_html( n4s_t( 'Gut zu wissen', 'Good to know' ) ) . '</h4>';
+	echo $li( array( // phpcs:ignore WordPress.Security.EscapeOutput
+		$e( n4s_t( 'robots.txt: Die automatische robots.txt von WordPress verweist schon auf die Sitemap. Haben Sie eine eigene robots.txt-Datei im Hauptverzeichnis, ergänzen Sie dort die Zeile ', 'robots.txt: the automatic robots.txt of WordPress already points to the sitemap. If you have your own robots.txt file in the root directory, add the line ' ) ) . '<code>Sitemap: ' . esc_html( $sm ) . '</code>',
+		$e( n4s_t( 'Nur Seiten, die in Suchmaschinen erscheinen sollen, gehören in die Sitemap: keine Weiterleitungen, keine Fehlerseiten und keine Seiten mit noindex. Die Sitemap von WordPress hält sich daran, Seiten mit noindex fehlen darin.', 'Only pages that should appear in search engines belong in the sitemap: no redirects, no error pages and no pages with noindex. The WordPress sitemap follows this, pages with noindex are left out.' ) ),
+	) );
+	echo '</details>';
 	echo '<script>(function(){document.addEventListener("click",function(e){var b=e.target.closest(".n4s-seo-copy");if(!b)return;e.preventDefault();var i=b.parentNode.querySelector(".n4s-seo-copyval"),t=i.value,o=b.textContent;function ok(){b.textContent=b.dataset.done;setTimeout(function(){b.textContent=o},1500)}i.select();if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(ok,function(){document.execCommand("copy");ok()})}else{document.execCommand("copy");ok()}})})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';
 	$lines = array();
