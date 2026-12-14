@@ -549,7 +549,7 @@ function n4s_seo_card() {
 	$o   = n4s_seo_opt();
 	$eng = n4s_seo_engine();
 	echo '<h2>SEO</h2>';
-	echo '<style>.n4s-ui .n4s-seo-ex{margin:6px 0 0;padding:8px 10px;background:#f6f7f9;border-radius:6px;font-size:12px;line-height:1.7}.n4s-ui .n4s-seo-ex code{background:transparent;padding:0}.n4s-ui .n4s-seo-in{margin-top:8px}.n4s-ui .n4s-seo-in input[type=text]{width:100%;max-width:420px}.n4s-ui .n4s-seo-in textarea{width:100%;max-width:760px}.n4s-ui .n4s-seo-list{margin:6px 0 0;padding-left:18px}</style>';
+	echo '<style>.n4s-ui .n4s-seo-ex{margin:6px 0 0;padding:8px 10px;background:#f6f7f9;border-radius:6px;font-size:12px;line-height:1.7}.n4s-ui .n4s-seo-ex code{background:transparent;padding:0}.n4s-ui .n4s-seo-in{margin-top:8px}.n4s-ui .n4s-seo-in input[type=text]{width:100%;max-width:420px}.n4s-ui .n4s-seo-in textarea{width:100%;max-width:760px}.n4s-ui .n4s-seo-list{margin:6px 0 0;padding-left:18px}.n4s-ui .n4s-seo-savebar{margin:6px 0 28px;padding:0 4px}.n4s-ui .n4s-seo-savebar .button{margin:0}</style>';
 	if ( '' !== $eng ) {
 		echo '<div class="n4s-card"><p style="margin:0">' . esc_html( n4s_t( 'Yoast SEO oder Rank Math ist aktiv. Titel, Beschreibung, Vorschaubilder, Open Graph, Twitter/X, strukturierte Daten und Sitemap kommen von dort, n4s fügt nichts doppelt ein. Nur „noindex“ kann n4s weiterhin lesen und setzen (auch über die KI-Anbindung); es landet im Feld des SEO-Plugins. Weiterleitungen funktionieren auch mit SEO-Plugin und stehen unten.', 'Yoast SEO or Rank Math is active. Title, description, preview images, Open Graph, Twitter/X, structured data and sitemap come from there, n4s adds nothing twice. n4s can still read and set "noindex" (also via the AI connection); it is stored in the SEO plugin field. Redirects also work with an SEO plugin and are listed below.' ) ) . '</p></div>';
 	} else {
@@ -670,7 +670,7 @@ function n4s_seo_card() {
 		'<div class="n4s-seo-in"><textarea name="redirects" rows="5" class="large-text code" placeholder="/alte-seite/ => /neue-seite/">' . esc_textarea( implode( "\n", $lines ) ) . '</textarea><div class="n4s-seo-ex"><code>/alt/ => /neu/</code> ' . esc_html( n4s_t( 'dauerhaft umziehen (301, Standard)', 'permanent move (301, default)' ) ) . '<br><code>/aktion/ => /angebot/ | 302</code> ' . esc_html( n4s_t( 'nur vorübergehend (302)', 'temporary only (302)' ) ) . '<br><code>/alt/ => https://example.com/ </code> ' . esc_html( n4s_t( 'auf eine andere Website', 'to another website' ) ) . '<br><code>/entfernt/ => | 410</code> ' . esc_html( n4s_t( 'Seite gibt es nicht mehr („gelöscht“, 410)', 'page is gone for good ("gone", 410)' ) ) . '</div></div>'
 	);
 	echo '</div>';
-	echo '<div class="n4s-save">';
+	echo '<div class="n4s-save n4s-seo-savebar">';
 	submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit', false );
 	echo '</div></form>';
 	$ids = n4s_seo_noindex_ids();
