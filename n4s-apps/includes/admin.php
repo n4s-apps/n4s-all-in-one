@@ -121,11 +121,25 @@ add_action(
 		foreach ( n4s_apps_tabs_list( current_user_can( 'manage_options' ), true ) as $k => $t ) {
 			add_submenu_page( 'n4s', 'n4s – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
 		}
+		// Apps (Katalog- und eigene Apps mit Tab) haben ein eigenes Menü „n4s Apps“, nicht mehr das Menü „Plugin“.
+		$apps = n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' );
+		if ( $apps ) {
+			$first = reset( $apps );
+			add_menu_page( 'n4s Apps', 'n4s Apps', $first[2], $first[0], '', 'dashicons-screenoptions', 59 );
+			foreach ( $apps as $k => $t ) {
+				add_submenu_page( $first[0], 'n4s Apps – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
+			}
+		}
 	}
 );
 
+/** Schlüssel der festen Tabs des Menüs „Plugin“ (alles andere aus dem Filter n4s_apps_tabs sind Apps). */
+function n4s_apps_core_tab_keys() {
+	return array( 'overview', 'features', 'apps', 'security', 'snippets', 'theme', 'backup', 'consent', 'ki', 'maintenance', 'seo' );
+}
+
 /** Alle Tabs: Schlüssel => [ Seite, Beschriftung, Recht ]. Reihenfolge wie in der Navigation. $menu = für das WordPress-Menü (alle Recht-Stufen). */
-function n4s_apps_tabs_list( $admin, $menu = false ) {
+function n4s_apps_tabs_list( $admin, $menu = false, $group = 'plugin' ) {
 	$t = array(
 		'overview' => array( 'n4s', n4s_t( 'Übersicht', 'Overview' ), 'edit_pages' ),
 		'features' => array( 'n4s-features', n4s_t( 'Funktionen', 'Features' ), 'edit_pages' ),
@@ -141,11 +155,18 @@ function n4s_apps_tabs_list( $admin, $menu = false ) {
 	}
 	if ( $admin || $menu ) {
 		$t['theme'] = array( 'n4s-theme', 'Customize', 'manage_options' );
+	}
+	$apps = array();
+	if ( $admin || $menu ) {
 		foreach ( n4s_apps_extra_tabs() as $k => $x ) {
-			$t[ $k ] = array( $x['page'], $x['label'], 'manage_options' );
+			if ( 'apps' === $x['group'] ) {
+				$apps[ $k ] = array( $x['page'], $x['label'], 'manage_options' );
+			} else {
+				$t[ $k ] = array( $x['page'], $x['label'], 'manage_options' );
+			}
 		}
 	}
-	return $t;
+	return 'apps' === $group ? $apps : $t;
 }
 
 /**
@@ -157,10 +178,13 @@ function n4s_apps_extra_tabs() {
 	foreach ( (array) apply_filters( 'n4s_apps_tabs', array() ) as $k => $t ) {
 		$k = sanitize_key( $k );
 		if ( $k && ! in_array( $k, array( 'overview', 'features', 'apps', 'security', 'snippets' ), true ) && is_array( $t ) && ! empty( $t['page'] ) && ! empty( $t['label'] ) && ! empty( $t['render'] ) && is_callable( $t['render'] ) ) {
+			// Gruppe: feste n4s-Tabs bleiben im Menü Plugin, Apps kommen ins Menü „n4s Apps“ (überschreibbar mit 'menu' => 'plugin'|'apps').
+			$grp = ( isset( $t['menu'] ) && in_array( $t['menu'], array( 'plugin', 'apps' ), true ) ) ? $t['menu'] : ( in_array( $k, n4s_apps_core_tab_keys(), true ) ? 'plugin' : 'apps' );
 			$out[ $k ] = array(
 				'page'   => sanitize_key( $t['page'] ),
 				'label'  => (string) $t['label'],
 				'render' => $t['render'],
+				'group'  => $grp,
 			);
 		}
 	}
@@ -779,8 +803,9 @@ function n4s_apps_shell( $tab ) {
 		return;
 	}
 	$admin = current_user_can( 'manage_options' );
-	$tabs  = n4s_apps_tabs_list( $admin );
 	$extra = $admin ? n4s_apps_extra_tabs() : array(); // Erweiterungs-Tabs (z. B. Admin) nur für Administratoren
+	$group = ( isset( $extra[ $tab ] ) && 'apps' === $extra[ $tab ]['group'] ) ? 'apps' : 'plugin';
+	$tabs  = n4s_apps_tabs_list( $admin, false, $group );
 
 	echo '<div class="wrap n4s-ui"><h1 class="screen-reader-text">n4s</h1>';
 	echo '<style>' . n4s_apps_ui_css() . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput -- feste Stilvorlage.
