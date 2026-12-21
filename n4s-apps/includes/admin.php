@@ -489,6 +489,7 @@ add_action(
 			'maintenance'  => n4s_t( 'Wartungsmodus', 'Maintenance mode' ),
 			'backup'       => 'Backup',
 			'seo'          => 'SEO',
+			'consent'      => n4s_t( 'Datenschutz', 'Privacy' ),
 		);
 		$new_f = n4s_features();
 		foreach ( $names as $k => $label ) {
@@ -812,6 +813,7 @@ function n4s_apps_shell( $tab ) {
 			'snippets' => n4s_t( 'Shortcodes für Anmeldung, Links und Buttons', 'Shortcodes for login, links and buttons' ),
 			'maintenance' => n4s_t( 'Wartungsmodus mit Wartungsseiten, Zeitplan und Freigabelinks', 'Maintenance mode with maintenance pages, schedule and access links' ),
 			'seo'      => n4s_t( 'Titel, Beschreibung, Vorschaubild, noindex, Vorschau beim Teilen, strukturierte Daten und Weiterleitungen', 'Title, description, preview image, noindex, sharing preview, structured data and redirects' ),
+			'consent'  => n4s_t( 'Einwilligungsbanner, Blocker für Skripte und eingebettete Inhalte, Protokoll und Google Consent Mode', 'Consent banner, blocker for scripts and embedded content, log and Google Consent Mode' ),
 			'backup'   => n4s_t( 'Sichern und Wiederherstellen von Datenbank und Dateien', 'Back up and restore database and files' ),
 			'theme'    => n4s_t( 'Weitere Funktionen, Menüs, Farbschemata und Seitengestaltung', 'More features, menus, color schemes and page design' ),
 			'ki'       => n4s_t( 'Anbindung an Royal MCP für KI-Assistenten', 'Connection to Royal MCP for AI assistants' ),
@@ -1017,6 +1019,10 @@ function n4s_apps_feature_rows() {
 			'SEO',
 			n4s_t( 'Eigener Tab „SEO“ und Feld „n4s – SEO“ im Seiteneditor: je Seite Titel und Beschreibung für Google, Vorschaubild, noindex (Seite nicht in Suchmaschinen und nicht in der Sitemap) und nofollow. Für die ganze Website: Vorschau beim Teilen (Open Graph, X), Standardbild aus der Mediathek, strukturierte Daten und Weiterleitungen. Ist Yoast SEO oder Rank Math aktiv, fügt n4s nichts doppelt ein und liest und setzt noindex im Feld des SEO-Plugins. Ausgeschaltet: keine Wirkung; die Angaben bleiben gespeichert.', 'Own tab "SEO" and field "n4s – SEO" in the page editor: per page title and description for Google, preview image, noindex (page not in search engines and not in the sitemap) and nofollow. For the whole site: preview when sharing (Open Graph, X), default image from the media library, structured data and redirects. If Yoast SEO or Rank Math is active, n4s adds nothing twice and reads and sets noindex in the SEO plugin field. Switched off: no effect; the settings stay saved.' ),
 		),
+		'consent'      => array(
+			n4s_t( 'Datenschutz', 'Privacy' ),
+			n4s_t( 'Eigener Tab „Datenschutz“: Einwilligungsbanner mit Kategorien (Ablehnen ist so einfach wie Zustimmen), Blocker für Skripte und eingebettete Inhalte bekannter Dienste (YouTube, Google Maps, Analytics, Meta Pixel und weitere, eigene Einträge möglich), Protokoll der Einwilligungen mit Export und Google Consent Mode v2. Ist ein anderes Consent-Plugin aktiv, zeigt n4s kein Banner. Hilfsmittel, keine Rechtsberatung. Ausgeschaltet: Banner und Blocker verschwinden; die Einstellungen bleiben gespeichert.', 'Own tab "Privacy": consent banner with categories (declining is as easy as accepting), blocker for scripts and embedded content of known services (YouTube, Google Maps, Analytics, Meta Pixel and more, own entries possible), consent log with export and Google Consent Mode v2. If another consent plugin is active, n4s shows no banner. A tool, not legal advice. Switched off: banner and blocker disappear; the settings stay saved.' ),
+		),
 		'barmenu'      => array(
 			n4s_t( 'n4s Admin-Dropdown', 'n4s admin dropdown' ),
 			n4s_t( 'Eintrag „n4s“ mit Untermenü (Übersicht, Funktionen, Apps, Sicherheit, Snippets, Customize) im Dropdown des Seitennamens in der Admin-Leiste oben, im Admin-Bereich und auf der Website. Ausgeschaltet: der Eintrag verschwindet; das Menü „Admin-Leiste“ der WP-Customize bleibt davon unberührt.', 'Entry "n4s" with sub-menu (overview, features, apps, security, snippets, theme) in the site name dropdown of the admin bar at the top, in the admin area and on the website. Switched off: the entry disappears; the "Admin bar" menu of the WP-Customize is not affected.' ),
@@ -1068,7 +1074,7 @@ function n4s_apps_features_form( $keys, $back ) {
 /** Tab Funktionen: Apps, Sicherheit, Snippets, WP-Customize und KI-Anbindung ein-/ausschalten, Plugin-Update. */
 function n4s_apps_tab_features() {
 	echo '<h2>' . esc_html( n4s_t( 'Funktionen', 'Features' ) ) . '</h2>';
-	n4s_apps_features_form( array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'seo', 'theme', 'mcp' ), 'n4s-features' );
+	n4s_apps_features_form( array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'seo', 'consent', 'theme', 'mcp' ), 'n4s-features' );
 }
 
 /** Tab Customize: oben „Funktionen“ (ohne eigene Einstellungen), darunter WP-Customize mit Einstellungen. */

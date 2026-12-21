@@ -34,6 +34,7 @@ function n4s_mcp_groups() {
 		'maintenance' => n4s_t( 'Wartungsmodus ein-/ausschalten und planen', 'Switch maintenance mode on/off and schedule' ),
 		'apps'     => n4s_t( 'Apps aktivieren/deaktivieren', 'Activate/deactivate apps' ),
 		'backup'   => n4s_t( 'Backup starten', 'Start a backup' ),
+		'consent'  => n4s_t( 'Datenschutz (Einwilligungsbanner, Blocker für Skripte und eingebettete Inhalte, Protokoll, Google Consent Mode)', 'Privacy (consent banner, blocker for scripts and embedded content, log, Google Consent Mode)' ),
 		'seo'      => n4s_t( 'SEO (Titel, Beschreibung, Canonical, Vorschaubild, noindex/nofollow je Seite; Open Graph, Twitter/X, strukturierte Daten, Weiterleitungen für die Website)', 'SEO (title, description, canonical, preview image, noindex/nofollow per page; Open Graph, Twitter/X, structured data, redirects for the site)' ),
 		'cf7'      => n4s_t( 'Contact Form 7 (Formulare ändern und anlegen, kein Löschen)', 'Contact Form 7 (edit and create forms, no deleting)' ),
 		'media'    => n4s_t( 'Medien hochladen, ändern und ersetzen (kein Löschen)', 'Upload, edit and replace media (no deleting)' ),
@@ -61,7 +62,9 @@ function n4s_mcp_defs() {
 		'n4s_get_security_settings' => array( 'Schutzeinstellungen (Anmeldeschutz, Härtung). Mailadresse und Sperrliste werden nicht ausgegeben (Sperrliste nur als Anzahl).', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_get_security' ),
 		'n4s_list_snippets'         => array( 'Snippets (Shortcodes) mit Titel, Shortcode und Status an/aus.', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_list_snippets' ),
 		'n4s_suggest_colors'        => array( 'Farbvorschläge für ein Farbschema (Hell, Dunkel, Komplementär, nur Berechnung, es wird nichts gespeichert). Ohne Angabe aus dem aktiven Theme gelesen, mit accent aus einer Hauptfarbe.', array( 'type' => 'object', 'properties' => array( 'accent' => array( 'type' => 'string', 'description' => 'Hauptfarbe als #rrggbb (optional).' ) ) ), '', 'n4s_mcp_t_suggest' ),
-		'n4s_set_features'          => array( 'Funktionen von n4s Apps ein-/ausschalten (apps, security, dup, mediareplace, login, admincolor, theme, barmenu, pageaccess, snippets, maintenance, backup, seo). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'apps' => $bool, 'security' => $bool, 'dup' => $bool, 'mediareplace' => $bool, 'login' => $bool, 'admincolor' => $bool, 'theme' => $bool, 'barmenu' => $bool, 'pageaccess' => $bool, 'snippets' => $bool, 'maintenance' => $bool, 'backup' => $bool, 'seo' => $bool ) ), 'features', 'n4s_mcp_t_set_features' ),
+		'n4s_set_features'          => array( 'Funktionen von n4s Apps ein-/ausschalten (apps, security, dup, mediareplace, login, admincolor, theme, barmenu, pageaccess, snippets, maintenance, backup, seo, consent). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'apps' => $bool, 'security' => $bool, 'dup' => $bool, 'mediareplace' => $bool, 'login' => $bool, 'admincolor' => $bool, 'theme' => $bool, 'barmenu' => $bool, 'pageaccess' => $bool, 'snippets' => $bool, 'maintenance' => $bool, 'backup' => $bool, 'seo' => $bool, 'consent' => $bool ) ), 'features', 'n4s_mcp_t_set_features' ),
+		'n4s_get_consent'           => array( 'Datenschutz lesen (Funktion „Datenschutz“): ob Banner und Blocker ausgeliefert werden, anderes aktives Consent-Plugin, Texte, Links, Consent Mode, Protokoll (an/aus, Tage, Anzahl Einträge), Bannerversion, bekannte und eigene blockierte Dienste mit Kategorie. Nur lesen.', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_get_consent' ),
+		'n4s_set_consent'           => array( 'Datenschutz ändern (Funktion „Datenschutz“ muss an sein, sonst zuerst n4s_set_features mit consent = true). Nur die genannten Werte ändern sich: aktiv (Banner und Blocker ausliefern; erst einschalten, wenn Dienste und Texte geprüft sind), titel, text (leer = Standardtext), datenschutz_url, impressum_url, consent_mode (Google Consent Mode v2), protokoll, protokoll_tage (1–3650), eigene_dienste (Text, eine Zeile je Dienst „Fundstelle | Kategorie | Name“ mit Kategorie functional, statistics, marketing oder media; ersetzt die ganze Liste, vorher mit n4s_get_consent lesen), neu_fragen (alle Besucher erneut fragen). Änderung von Text oder Diensten erhöht die Bannerversion automatisch. Hilfsmittel, keine Rechtsberatung.', array( 'type' => 'object', 'properties' => array( 'aktiv' => $bool, 'titel' => array( 'type' => 'string' ), 'text' => array( 'type' => 'string' ), 'datenschutz_url' => array( 'type' => 'string' ), 'impressum_url' => array( 'type' => 'string' ), 'consent_mode' => $bool, 'protokoll' => $bool, 'protokoll_tage' => array( 'type' => 'integer' ), 'eigene_dienste' => array( 'type' => 'string' ), 'neu_fragen' => $bool ) ), 'consent', 'n4s_mcp_t_set_consent' ),
 		'n4s_set_theme_modules'     => array( 'Module der Theme-Engine ein-/ausschalten (menus, items, loginout, newtab, adminbar, widget, above, abovefooter, page, schemes). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'menus' => $bool, 'items' => $bool, 'loginout' => $bool, 'newtab' => $bool, 'adminbar' => $bool, 'widget' => $bool, 'above' => $bool, 'abovefooter' => $bool, 'page' => $bool, 'schemes' => $bool ) ), 'theme', 'n4s_mcp_t_set_modules' ),
 		'n4s_set_color_scheme'      => array( 'Farbschema 1 bis 3 ändern: Name und Farben (bg, text, accent, hover, light, dark, darktext, btntext, heading und weitere aus n4s_get_theme_settings, jeweils #rrggbb, leer = Theme-Wert). Optional als Standard setzen (default 1-3, 0 = keins).', array( 'type' => 'object', 'properties' => array( 'scheme' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 3 ), 'name' => array( 'type' => 'string' ), 'colors' => array( 'type' => 'object' ), 'default' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => 3 ) ), 'required' => array( 'scheme' ) ), 'theme', 'n4s_mcp_t_set_scheme' ),
 		'n4s_set_menu_assignment'   => array( 'Menü einer Theme-Stelle je Anmeldestatus und Rolle zuordnen. location = Stelle, gast / user = Menü-ID (-1 = kein Menü, 0 = Theme-Standard), roles = Objekt Rolle => Menü-ID.', array( 'type' => 'object', 'properties' => array( 'location' => array( 'type' => 'string' ), 'gast' => array( 'type' => 'integer' ), 'user' => array( 'type' => 'integer' ), 'roles' => array( 'type' => 'object' ) ), 'required' => array( 'location' ) ), 'theme', 'n4s_mcp_t_set_menu' ),
@@ -698,7 +701,7 @@ function n4s_mcp_done( $before, $after ) {
 function n4s_mcp_t_set_features( $a ) {
 	$cur    = n4s_features();
 	$before = $cur;
-	foreach ( array( 'apps', 'security', 'dup', 'mediareplace', 'login', 'admincolor', 'theme', 'barmenu', 'pageaccess', 'snippets', 'maintenance', 'backup', 'seo' ) as $k ) {
+	foreach ( array( 'apps', 'security', 'dup', 'mediareplace', 'login', 'admincolor', 'theme', 'barmenu', 'pageaccess', 'snippets', 'maintenance', 'backup', 'seo', 'consent' ) as $k ) {
 		if ( isset( $a[ $k ] ) ) {
 			$cur[ $k ] = filter_var( $a[ $k ], FILTER_VALIDATE_BOOLEAN ) ? 1 : 0;
 		}
@@ -889,6 +892,53 @@ function n4s_mcp_seo_page( $id ) {
 		'noindex'      => n4s_seo_noindex( $id ),
 		'nofollow'     => n4s_seo_nofollow( $id ),
 	);
+}
+
+function n4s_mcp_consent_state() {
+	$o = n4s_consent_opt();
+	$s = array();
+	foreach ( n4s_consent_templates() as $t ) {
+		$s[] = array( 'name' => $t[0], 'kategorie' => $t[1] );
+	}
+	return array(
+		'banner_aktiv'          => (bool) $o['active'],
+		'wird_ausgeliefert'     => $o['active'] && '' === n4s_consent_other_plugin(),
+		'anderes_consent_plugin' => n4s_consent_other_plugin(),
+		'titel'                 => $o['title'],
+		'text'                  => $o['text'],
+		'datenschutz_url'       => $o['policy'] ? $o['policy'] : (string) get_privacy_policy_url(),
+		'impressum_url'         => $o['imprint'],
+		'consent_mode'          => (bool) $o['consent_mode'],
+		'protokoll'             => (bool) $o['log'],
+		'protokoll_tage'        => $o['log_days'],
+		'protokoll_eintraege'   => n4s_consent_log_count(),
+		'bannerversion'         => $o['ver'],
+		'eigene_dienste'        => $o['custom'],
+		'blockierte_dienste'    => $s,
+	);
+}
+
+function n4s_mcp_t_get_consent( $a ) {
+	if ( ! function_exists( 'n4s_consent_opt' ) ) {
+		return array( 'funktion_an' => false );
+	}
+	return array( 'funktion_an' => true ) + n4s_mcp_consent_state();
+}
+
+function n4s_mcp_t_set_consent( $a ) {
+	if ( ! function_exists( 'n4s_consent_opt' ) ) {
+		return new WP_Error( 'n4s_off', 'Feature "consent" is switched off (switch it on with n4s_set_features consent = true).' );
+	}
+	$before = n4s_mcp_consent_state();
+	$map    = array( 'aktiv' => 'active', 'titel' => 'title', 'text' => 'text', 'datenschutz_url' => 'policy', 'impressum_url' => 'imprint', 'consent_mode' => 'consent_mode', 'protokoll' => 'log', 'protokoll_tage' => 'log_days', 'eigene_dienste' => 'custom', 'neu_fragen' => 'reask' );
+	$in     = array();
+	foreach ( $map as $k => $v ) {
+		if ( isset( $a[ $k ] ) ) {
+			$in[ $v ] = $a[ $k ];
+		}
+	}
+	n4s_consent_apply( $in );
+	return n4s_mcp_done( $before, n4s_mcp_consent_state() );
 }
 
 function n4s_mcp_t_get_seo( $a ) {

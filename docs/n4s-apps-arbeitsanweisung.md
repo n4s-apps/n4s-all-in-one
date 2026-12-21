@@ -189,3 +189,11 @@ Getestet am 09.11.2026 mit der Test-App `n4s-test` (1.0.0 → 1.0.1), bis zum Up
 - Ab 2.34.0: Tabs: Übersicht (`n4s`, mit Update unten), Funktionen (`n4s-features`), Apps (mit Katalog unten), Sicherheit, Snippets, Erweiterungs-Tabs. Zeilen mit Schalter über `n4s_apps_ui_row()` / `n4s_apps_ui_toggle()` / `n4s_apps_ui_switch()` (Schalter rechts mittig); Schalter mit Sofortaktion `n4s_apps_ui_switch_action()`; Tabellen mit Schalter-Spalte per Klasse `n4s-swtable`. `n4s_apps_refresh_updates()` prüft Apps und Plugin bei jedem Aufruf von Übersicht und Apps (Drosselung 60 Sekunden, Transient `n4s_apps_refresh`).
 - Ab 2.35.0: `includes/themecolors.php` (immer geladen): `n4s_theme_read_colors()`, `n4s_theme_proposals()`, `n4s_theme_zip_colors()`, `n4s_theme_hex/hsl/from_hsl` für Apps nutzbar (mit `function_exists` prüfen). Farbschemen-Sicherung: `admin_post_n4s_scheme_export` (GET mit Nonce) und `admin_post_n4s_scheme_import` (JSON-Datei mit Schlüssel `n4s_theme_schemes`, höchstens 200 KB).
 - Ab 2.28.1: `n4s_theme_proposals( $base, $label )` (mit Label: 1 = Farben des Themes, 2 = Gegenstück, 3 = Komplementär); aufgeklappte Felder (`details[data-n4s-p]`) merkt das Skript im `localStorage` (`n4s_theme_open`).
+
+## Datenschutz (ab 2.70.0, Tab „Datenschutz“, Datei `includes/consent.php`)
+
+- Funktion `consent` (Standard aus), Option `n4s_consent`, Tabelle `{prefix}n4s_consent_log` (Anlage über `dbDelta` im Admin, Version `n4s_consent_db`), Cookie `n4s_consent` (`Version:Kategorien`).
+- Blocker: `template_redirect` puffert die Seite, `n4s_consent_filter()` ersetzt Skripte und iFrames bekannter Dienste durch `type="text/plain"` bzw. `data-n4s-src`. Unabhängig vom Cookie, damit Seiten-Caches funktionieren. Aktivierung nach Einwilligung im Browser (Skript im Footer). Dienste erweiterbar mit Filter `n4s_consent_templates` oder im Tab (Zeile „Fundstelle | Kategorie | Name“).
+- Anderes Consent-Plugin aktiv (Ordnername in `n4s_consent_other_plugin()`): kein Banner, kein Blocker.
+- Nicht enthalten: Blockieren von Stylesheets (Google Fonts gehören lokal eingebunden), Scanner, Rechtstexte, Geo-Steuerung. Geplant als spätere Schritte (Datenschutz-Check, Fonts lokal, App „Rechtstexte“), siehe Plan im Projekt.
+- Hilfsmittel, keine Rechtsberatung: Datenschutzerklärung muss zu den genutzten Diensten passen und das Protokoll erwähnen.
