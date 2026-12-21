@@ -135,7 +135,7 @@ add_action(
 
 /** Schlüssel der festen Tabs des Menüs „Plugin“ (alles andere aus dem Filter n4s_apps_tabs sind Apps). */
 function n4s_apps_core_tab_keys() {
-	return array( 'overview', 'features', 'apps', 'security', 'snippets', 'theme', 'backup', 'consent', 'ki', 'maintenance', 'seo' );
+	return array( 'overview', 'features', 'apps', 'security', 'snippets', 'theme', 'backup', 'consent', 'ki', 'maintenance', 'seo', 'admin' );
 }
 
 /** Alle Tabs: Schlüssel => [ Seite, Beschriftung, Recht ]. Reihenfolge wie in der Navigation. $menu = für das WordPress-Menü (alle Recht-Stufen). */
