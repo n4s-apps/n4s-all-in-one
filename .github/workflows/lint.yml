@@ -8,3 +8,13 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with: { php-version: '8.2' }
       - run: ./build.sh
+  tabs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: sqlite3, pdo_sqlite
+      - name: Alle Tabs (Einstellungsseiten) in einem echten WordPress laden
+        run: ./tools/test-tabs.sh

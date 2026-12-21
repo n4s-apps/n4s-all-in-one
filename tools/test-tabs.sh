@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Prüft alle Tabs (Einstellungsseiten) des Plugins in einem echten WordPress: jede Seite muss vollständig und ohne
+# PHP-Fehler oder -Warnung aus dem Plugin geladen werden. Läuft im Workflow „PHP lint“ bei jedem Pull Request.
+# Aufruf: tools/test-tabs.sh [Arbeitsordner]. Braucht php mit sqlite3, curl und unzip. Der Ordner wird neu angelegt.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+dir="${1:-$(mktemp -d)/n4s-tabs}"
+port="${N4S_TEST_PORT:-8899}"
+url="http://127.0.0.1:$port"
+[ ! -e "$dir" ] || { echo "Ordner existiert schon: $dir"; exit 1; }
+mkdir -p "$dir"
+curl -fsSL --retry 3 -o "$dir/wp.zip" https://wordpress.org/latest.zip
+curl -fsSL --retry 3 -o "$dir/sqlite.zip" https://downloads.wordpress.org/plugin/sqlite-database-integration.zip
+unzip -q "$dir/wp.zip" -d "$dir"
+wp="$dir/wordpress"
+unzip -q "$dir/sqlite.zip" -d "$wp/wp-content/plugins"
+sed -e "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#$wp/wp-content/plugins/sqlite-database-integration#" \
+	-e "s#{SQLITE_PLUGIN}#sqlite-database-integration/load.php#" \
+	"$wp/wp-content/plugins/sqlite-database-integration/db.copy" > "$wp/wp-content/db.php"
+cp -r "$root/n4s-apps" "$wp/wp-content/plugins/n4s-apps"
+cat > "$wp/wp-config.php" <<PHP
+<?php
+define( 'DB_NAME', 'test' ); define( 'DB_USER', '' ); define( 'DB_PASSWORD', '' ); define( 'DB_HOST', '' );
+define( 'DB_CHARSET', 'utf8mb4' ); define( 'DB_COLLATE', '' );
+foreach ( array( 'AUTH_KEY', 'SECURE_AUTH_KEY', 'LOGGED_IN_KEY', 'NONCE_KEY', 'AUTH_SALT', 'SECURE_AUTH_SALT', 'LOGGED_IN_SALT', 'NONCE_SALT' ) as \$k ) { define( \$k, 'test-' . \$k ); }
+define( 'WP_DEBUG', true ); define( 'WP_DEBUG_LOG', true ); define( 'WP_DEBUG_DISPLAY', false );
+define( 'COOKIEHASH', 'test' ); define( 'DISABLE_WP_CRON', true ); define( 'WP_HTTP_BLOCK_EXTERNAL', true );
+define( 'WP_HOME', '$url' ); define( 'WP_SITEURL', '$url' );
+\$table_prefix = 'wp_';
+if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', __DIR__ . '/' ); }
+require_once ABSPATH . 'wp-settings.php';
+PHP
+cat > "$dir/setup.php" <<'PHP'
+<?php
+// Installieren, Plugin mit allen Funktionen einschalten, Anmelde-Cookie und Seitenliste ausgeben.
+define( 'WP_INSTALLING', true );
+function wp_mail() { return true; } // keine Installations-Mail
+$_SERVER['HTTP_HOST'] = '127.0.0.1';
+require $argv[1] . '/wp-load.php';
+require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+wp_install( 'Test', 'admin', 'test@example.org', false, '', wp_generate_password() );
+update_option( 'active_plugins', array( 'n4s-apps/n4s-apps.php' ) );
+require_once WP_PLUGIN_DIR . '/n4s-apps/n4s-apps.php';
+update_option( 'n4s_features', array_fill_keys( array_keys( n4s_features() ), 1 ) );
+$exp = time() + DAY_IN_SECONDS;
+$tok = WP_Session_Tokens::get_instance( 1 )->create( $exp );
+file_put_contents( $argv[2], AUTH_COOKIE . '=' . wp_generate_auth_cookie( 1, $exp, 'auth', $tok ) . '; ' . LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie( 1, $exp, 'logged_in', $tok ) );
+PHP
+php "$dir/setup.php" "$wp" "$dir/cookie" >/dev/null
+log="$wp/wp-content/debug.log"
+php -S "127.0.0.1:$port" -t "$wp" >"$dir/server.log" 2>&1 &
+srv=$!
+trap 'kill $srv 2>/dev/null || true' EXIT
+get() { curl -s -o "$dir/out.html" -w '%{http_code}' --retry 10 --retry-connrefused --retry-delay 1 -b "$(cat "$dir/cookie")" "$1"; }
+get "$url/wp-admin/admin.php?page=n4s" >/dev/null
+pages="$(grep -oE 'admin\.php\?page=n4s[a-z0-9-]*' "$dir/out.html" | sed 's/.*page=//' | sort -u)"
+fail=0
+n=0
+for need in n4s n4s-features n4s-apps n4s-security n4s-snippets n4s-theme n4s-backup n4s-consent n4s-ki n4s-maintenance n4s-seo; do
+	grep -qx "$need" <<<"$pages" || { echo "FEHLER $need: Tab fehlt im Menü"; fail=1; }
+done
+for p in $pages; do
+	rm -f "$log"
+	code="$(get "$url/wp-admin/admin.php?page=$p")"
+	err="$(grep -E 'PHP (Fatal|Parse|Warning|Notice|Deprecated|Recoverable).*plugins/n4s-apps/' "$log" 2>/dev/null | sort -u || true)"
+	n=$((n + 1))
+	if [ "$code" != 200 ] || ! grep -q 'id="wpfooter"' "$dir/out.html" || [ -n "$err" ]; then
+		echo "FEHLER $p (HTTP $code)"
+		echo "$err"
+		fail=1
+	else
+		echo "ok     $p"
+	fi
+done
+echo "$n Tabs geprüft."
+exit $fail
