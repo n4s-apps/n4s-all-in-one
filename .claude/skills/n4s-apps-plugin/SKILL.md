@@ -9,7 +9,7 @@ Gilt für jede WordPress-Installation, auf der n4s Apps läuft (bisher netsensat
 
 ## Arbeitsweise
 - Antworten kurz. Rückfragen nur als Text im Chat (keine Auswahlkarten). Umsetzungsdetails selbst entscheiden. Keine Unteragenten-Läufe. Tokenverbrauch nur auf Nachfrage, nur als Zahl.
-- Zuerst lesen: Arbeitsanweisung (Google-Doc n4s Apps Arbeitsanweisung, im Projekt verknüpft) und claude/n4s-apps-changelog.md.
+- Zuerst lesen: `docs/n4s-apps-arbeitsanweisung.md` und `docs/n4s-apps-aenderungsprotokoll.md` in diesem Repository.
 - Per MCP geht: Seiten, Menüs, Medien, Vorschau-Links, Rendering prüfen. Nicht möglich: Plugins installieren, Serverdateien schreiben. Apps für den Katalog legt Claude als Pull Request im Repository n4s-plugin-admin an (Abschnitt „Apps über den Katalog verteilen“); nur die Admin-App selbst und Erstinstallationen lädt der Benutzer im Admin-Menü Apps hoch. n4s.one ist aus der Sandbox nicht erreichbar, Rendering nur per MCP-Prüfung. Bei aktivem Wartungsmodus ist kein Rendering-Check per MCP möglich.
 
 ## Plugin-Aufbau (Ordner n4s-apps)
@@ -54,7 +54,7 @@ Es gibt zwei getrennte Versionen, beide im selben Schema: Version: 1.2.0 by n4s.
 3. php -l für alle Dateien, bei Logik-Änderungen kleine Stub-Tests (Vergleich, Slugs, n4s_t, Versions-Auslesen). Optisches (Icon, Titel) per Playwright rendern. Bei Ersetzungen mit sed die Zahlen genau prüfen (524288 kommt auch in 5242880 vor).
 4. ZIP bauen und ausliefern: Die Datei heißt immer n4s-apps-plugin.zip (nicht n4s-apps.zip). Der Ordner im ZIP bleibt n4s-apps (Pflicht für den Selbstupdate-Check und den Plugin-Ordner): zip -rq n4s-apps-plugin.zip n4s-apps -x '*/.*' (nur Ordner n4s-apps/, höchstens 5 MB), dann mit SendUserFile liefern. Auch in Texten an den Benutzer die Datei n4s-apps-plugin.zip nennen.
 5. Nach dem Merge auf main legt der Workflow Release die GitHub-Release v<Version> mit n4s-apps-plugin.zip an; die Seiten bieten das Update dann über WordPress an. Notiz der Release = Zeile der Version im Änderungsprotokoll (docs/n4s-apps-aenderungsprotokoll.md), also dort vor dem Merge eintragen.
-6. Änderungsprotokoll im Projekt ergänzen (Datum, Version, Änderung). Bei Regeländerungen die Arbeitsanweisung aktualisieren. Das Google-Doc lässt sich über den Drive-Connector nicht überschreiben: neues Doc anlegen (HTML-Upload) und Benutzer die Quelle umstellen lassen. Das Feld Anweisungen im Projekt kann Claude nicht ändern: Text liefern.
+6. Änderungsprotokoll im Repository ergänzen (`docs/n4s-apps-aenderungsprotokoll.md`, `CHANGELOG.md`: Datum, Version, Änderung). Bei Regeländerungen `docs/n4s-apps-arbeitsanweisung.md` aktualisieren.
 
 ## Erkenntnisse (Fehler vermeiden)
 - Menü-Icon: Ein SVG als Data-URI wird vom WordPress-Skript nachträglich einfarbig umgefärbt. Bei Farbe das Icon per CSS als Hintergrund von div.wp-menu-image setzen (center, 22px) und das :before ausblenden. Alternative: PNG 20x20 und 40x40, oder einfarbiges weißes SVG (viewBox 0 0 20 20, 20x20 px). Ob es in WordPress passt, ist ohne Screenshot des Benutzers nicht prüfbar.
