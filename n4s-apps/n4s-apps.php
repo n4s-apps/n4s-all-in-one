@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: n4s: Rahmen für eigene PHP-Apps und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP apps and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.70.1
+ * Version: 2.71.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.70.1' );
+define( 'N4S_APPS_VERSION', '2.71.0' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -327,6 +327,31 @@ add_action(
 					'href'   => admin_url( 'admin.php?page=' . $t[0] ),
 				)
 			);
+		}
+		// Apps mit Tab: eigener Eintrag „n4s Apps“ (nur im Admin-Bereich verfügbar, dort laden die Tabs).
+		$apps = function_exists( 'n4s_apps_tabs_list' ) ? n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' ) : array();
+		if ( $apps ) {
+			$first = reset( $apps );
+			$bar->add_node(
+				array(
+					'id'     => 'n4s-apps-menu',
+					'parent' => 'site-name',
+					'title'  => 'n4s Apps',
+					'href'   => admin_url( 'admin.php?page=' . $first[0] ),
+				)
+			);
+			foreach ( $apps as $k => $t ) {
+				if ( current_user_can( $t[2] ) ) {
+					$bar->add_node(
+						array(
+							'id'     => 'n4s-apps-menu-' . sanitize_key( $k ),
+							'parent' => 'n4s-apps-menu',
+							'title'  => esc_html( $t[1] ),
+							'href'   => admin_url( 'admin.php?page=' . $t[0] ),
+						)
+					);
+				}
+			}
 		}
 	},
 	80
