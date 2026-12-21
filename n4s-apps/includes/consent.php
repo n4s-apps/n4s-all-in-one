@@ -539,7 +539,8 @@ function n4s_consent_card() {
 	);
 	n4s_apps_ui_row(
 		n4s_t( 'Nicht erfasst', 'Not covered' ),
-		n4s_t( 'Schriftarten und Stylesheets von Google Fonts werden hier noch nicht blockiert; sie gehören lokal eingebunden. Skripte, die ein Plugin erst im Browser nachlädt, sieht der Blocker nicht. Prüfen Sie die Seite nach dem Einschalten mit den Entwicklerwerkzeugen des Browsers (Netzwerk).', 'Google Fonts and stylesheets are not blocked here yet; they should be hosted locally. Scripts that a plugin loads later in the browser are not seen by the blocker. After switching on, check the page with the browser developer tools (network).' )
+		n4s_t( 'Schriftarten und Stylesheets von Google Fonts werden hier noch nicht blockiert; sie gehören lokal eingebunden. Skripte, die ein Plugin erst im Browser nachlädt, sieht der Blocker nicht. Prüfen Sie die Seite nach dem Einschalten mit den Entwicklerwerkzeugen des Browsers (Netzwerk).', 'Google Fonts and stylesheets are not blocked here yet; they should be hosted locally. Scripts that a plugin loads later in the browser are not seen by the blocker. After switching on, check the page with the browser developer tools (network).' ),
+		''
 	);
 	echo '</div>';
 	echo '<div class="n4s-card"><h3>Google Consent Mode v2</h3>';
