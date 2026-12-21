@@ -147,7 +147,7 @@ function n4s_apps_ui_plugin_dialog( $newer ) {
 function n4s_apps_tab_overview() {
 	n4s_apps_refresh_updates();
 	$f      = n4s_features();
-	$keys   = array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'seo', 'theme', 'mcp' ); // wie im Tab Funktionen (die weiteren Funktionen stehen im Tab Customize)
+	$keys   = array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'seo', 'consent', 'theme', 'mcp' ); // wie im Tab Funktionen (die weiteren Funktionen stehen im Tab Customize)
 	$active = 0;
 	foreach ( $keys as $k ) {
 		$active += empty( $f[ $k ] ) ? 0 : 1;
@@ -266,6 +266,12 @@ function n4s_apps_tab_overview() {
 		echo n4s_apps_ui_status( true, 'SEO', ( $se ? ( 'yoast' === $se ? 'Yoast SEO' : 'Rank Math' ) . ' · ' : '' ) . sprintf( n4s_t( '%d Seiten mit noindex', '%d pages with noindex' ), count( n4s_seo_noindex_ids() ) ), 'n4s-seo' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	} else {
 		echo n4s_apps_ui_status( false, 'SEO', $off, 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+	if ( ! empty( $f['consent'] ) && function_exists( 'n4s_consent_opt' ) ) {
+		$co = n4s_consent_opt();
+		echo n4s_apps_ui_status( true, n4s_t( 'Datenschutz', 'Privacy' ), $co['active'] ? ( '' !== n4s_consent_other_plugin() ? n4s_t( 'Anderes Consent-Plugin aktiv', 'Other consent plugin active' ) : n4s_t( 'Banner aktiv', 'Banner active' ) ) : n4s_t( 'Banner noch aus', 'Banner still off' ), 'n4s-consent' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	} else {
+		echo n4s_apps_ui_status( false, n4s_t( 'Datenschutz', 'Privacy' ), $off, 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 	$con = ( ! empty( $f['theme'] ) && function_exists( 'n4s_theme_opt' ) ) ? n4s_theme_opt()['on'] : array();
 	$mon = 0;
