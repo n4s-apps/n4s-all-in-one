@@ -1,6 +1,6 @@
 # n4s Apps: Änderungsprotokoll
 
-Die gepflegte Fassung liegt im Claude-Projekt (claude/n4s-apps-changelog.md). Diese Kopie: Stand 2.36.4.
+Gepflegt wird dieses Protokoll in diesem Repository (Umzug aus dem Claude-Projekt am 21.12.2026); die aktuelle Version steht in `n4s-apps/n4s-apps.php`, neuere Einträge in `CHANGELOG.md`.
 
 | Datum | Version | Änderung |
 |---|---|---|

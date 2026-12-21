@@ -1,7 +1,7 @@
 # Arbeitsanweisung: n4s Apps (WordPress-Plugin)
 
 Stand: 09.11.2026 · Plugin-Version 2.8.3
-Gilt für jede Installation, auf der n4s Apps läuft (bisher netsensation.de, elco-systemloesungen.de, weitere folgen). Diese Datei ist in beiden Projekten **identisch**. Seitenspezifisches steht nur in der Umgebungs-Datei des jeweiligen Projekts. Änderungen immer in beiden Projekten übernehmen.
+Gilt für jede Installation, auf der n4s Apps läuft (bisher netsensation.de, elco-systemloesungen.de, weitere folgen). Die maßgebliche Fassung liegt in diesem Repository (`docs/`). Seitenspezifisches (z. B. netsensation.de, ELCO) steht nicht hier, sondern in den Projekten der jeweiligen Seite.
 
 ## 1. Zweck
 Rahmen-Plugin für eigene PHP-Apps. Jede App ist eine PHP-Datei, wird im Admin-Menü **n4s Apps** verwaltet und per Shortcode `[n4s_app name="..."]` auf einer Seite eingebunden.
