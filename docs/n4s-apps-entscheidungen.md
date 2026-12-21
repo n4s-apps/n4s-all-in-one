@@ -27,7 +27,7 @@ Stand: 09.11.2026 · Plugin-Version 2.8.3. Ergänzt die Arbeitsanweisung um das 
 
 ## Grenzen (Claude per MCP)
 - Kann: Seiten, Menüs, Medien, Vorschau-Links, Rendering prüfen. Kann nicht: Plugins installieren, Serverdateien schreiben, Apps hochladen. Custom CSS per MCP gesperrt, solange „Allow AI to modify theme appearance" aus ist. Bei Wartungsmodus kein Rendering-Check.
-- Das Google-Doc „n4s Apps Arbeitsanweisung" lässt sich per Drive-Connector nicht überschreiben (nur Metadaten): neues Doc anlegen, Quelle in den Projekten umstellen. Das Feld „Anweisungen" im Projekt kann nur der Benutzer ändern.
+- Die Arbeitsanweisung wird nur noch in diesem Repository gepflegt (`docs/n4s-apps-arbeitsanweisung.md`), nicht mehr als Google-Doc (Umzug 21.12.2026).
 
 ## Erfahrungen aus dem Praxistest (09.11.2026)
 - **Ganzer Weg bestätigt:** Test-App `n4s-test` 1.0.0 und 1.0.1: Release etwa 30 Sekunden nach dem Merge, Abgleich, Freigabe, Installation und Update per Button auf netsensation.de. Auto-Update per Cron und private Apps mit Schlüssel sind lokal getestet, live noch nicht.
