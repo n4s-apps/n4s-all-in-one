@@ -281,7 +281,7 @@ add_filter(
 	2
 );
 
-/* ------------------------------------------------------------------ Admin-Leiste oben (Dropdown pflegen) */
+/* ------------------------------------------------------------------ Dashboard Dropdown Menü (Admin-Leiste oben) */
 
 /** Standard-Einträge der Admin-Leiste, die sich ausblenden lassen: Knoten-ID => Beschriftung. */
 function n4s_theme_adminbar_nodes() {
@@ -298,7 +298,7 @@ function n4s_theme_adminbar_nodes() {
 	);
 }
 
-/** Einträge des Menüs „Admin-Leiste“ als Knoten, Standard-Einträge ausblenden. */
+/** Einträge des Menüs „Dropdown Menü“ als Knoten, Standard-Einträge ausblenden. */
 add_action(
 	'admin_bar_menu',
 	function ( $bar ) {
@@ -362,7 +362,7 @@ add_action(
 			$l['n4s-above-footer'] = n4s_t( 'Footermenü (über dem Footer)', 'Footer menu (above the footer)' );
 		}
 		if ( n4s_theme_on( 'adminbar' ) ) {
-			$l['n4s-adminbar'] = n4s_t( 'Admin-Leiste (Dropdown oben)', 'Admin bar (dropdown at the top)' );
+			$l['n4s-adminbar'] = n4s_t( 'Dashboard Dropdown Menü', 'Dashboard dropdown menu' );
 		}
 		if ( $l ) {
 			register_nav_menus( $l );
@@ -1232,7 +1232,7 @@ N4SJS;
 			'menus'       => array( n4s_t( 'Menü je Anmeldestatus und Rolle', 'Menu by login status and role' ), n4s_t( 'Zeigt für Besucher, Angemeldete und einzelne Rollen unterschiedliche Menüs an derselben Menüposition.', 'Shows different menus at the same menu location for visitors, logged-in users and individual roles.' ) ),
 			'items'       => array( n4s_t( 'Sichtbarkeit je Menüpunkt', 'Visibility per menu item' ), n4s_t( 'Im Menü-Editor kann jeder Punkt für alle, Besucher, Angemeldete oder bestimmte Rollen gelten.', 'In the menu editor each item can apply to everyone, visitors, logged-in users or certain roles.' ) ),
 			'newtab'      => array( n4s_t( 'Neuer Tab je Menüpunkt', 'New tab per menu item' ), n4s_t( 'Im Menü-Editor und im Customizer kann jeder Menüpunkt in allen Menüs seinen Link in einem neuen Tab/Fenster öffnen. Hinweis: WordPress bringt diese Option nicht mit, sie kommt sonst vom Theme Neve; mit n4s steht sie bei jedem Theme zur Verfügung.', 'In the menu editor and the Customizer each menu item in all menus can open its link in a new tab/window. Note: WordPress does not offer this option itself, it otherwise comes from the Neve theme; with n4s it is available with any theme.' ) ),
-			'adminbar'    => array( n4s_t( 'Admin-Leiste oben pflegen', 'Manage the admin bar' ), n4s_t( 'Eigenes Menü „Admin-Leiste“ (Design → Menüs und Customizer) für das Dropdown oben, dazu Standard-Einträge ausblenden.', 'Own "Admin bar" menu (Appearance → Menus and Customizer) for the dropdown at the top, plus hiding default entries.' ) ),
+			'adminbar'    => array( n4s_t( 'Dashboard Dropdown Menü', 'Dashboard dropdown menu' ), n4s_t( 'Eigenes Menü „Dropdown Menü“ (Design → Menüs und Customizer) für das Dropdown oben im Dashboard, dazu Standard-Einträge ausblenden.', 'Own "Dropdown menu" (Appearance → Menus and Customizer) for the dropdown at the top of the dashboard, plus hiding default entries.' ) ),
 			'loginout'    => array( n4s_t( 'Anmelden / Abmelden als Menüpunkt', 'Log in / Log out as menu item' ), n4s_t( 'Im Menü-Editor eine Box zum Hinzufügen; der Punkt schaltet je nach Status um.', 'A box in the menu editor to add it; the item switches depending on the status.' ) ),
 			'above'       => array( n4s_t( 'Headermenü', 'Header menu' ), n4s_t( 'Zusätzliche Menüposition „Headermenü“ (Design → Menüs). Die Leiste steht ganz oben über der Kopfzeile, auch mit Menü je Besucher, Angemeldete und Rolle.', 'Additional menu location "Header menu" (Appearance → Menus). The bar sits at the very top above the header, also with a menu per visitor, logged-in user and role.' ) ),
 			'abovefooter' => array( n4s_t( 'Footermenü', 'Footer menu' ), n4s_t( 'Zusätzliche Menüposition „Footermenü“ (Design → Menüs). Die Leiste steht über dem Footer, auch mit Menü je Besucher, Angemeldete und Rolle.', 'Additional menu location "Footer menu" (Appearance → Menus). The bar sits above the footer, also with a menu per visitor, logged-in user and role.' ) ),
@@ -1338,7 +1338,7 @@ N4SJS;
 			'adminbar',
 			function () use ( $o ) {
 				$ab = $o['adminbar'];
-				echo '<input type="hidden" name="has[adminbar]" value="1"><p class="description" style="max-width:900px">' . esc_html( n4s_t( 'Die Einträge pflegst du wie ein normales Menü unter Design → Menüs oder im Customizer (Menüs → Position „Admin-Leiste“): hinzufügen, sortieren, einrücken (Untermenü), Sichtbarkeit je Rolle und neuer Tab, falls diese Funktionen aktiv sind.', 'You manage the entries like a normal menu under Appearance → Menus or in the Customizer (Menus → location "Admin bar"): add, sort, indent (sub-menu), visibility by role and new tab, if those features are active.' ) ) . '</p>';
+				echo '<input type="hidden" name="has[adminbar]" value="1"><p class="description" style="max-width:900px">' . esc_html( n4s_t( 'Die Einträge pflegst du wie ein normales Menü unter Design → Menüs oder im Customizer (Menüs → Position „Dashboard Dropdown Menü“): hinzufügen, sortieren, einrücken (Untermenü), Sichtbarkeit je Rolle und neuer Tab, falls diese Funktionen aktiv sind.', 'You manage the entries like a normal menu under Appearance → Menus or in the Customizer (Menus → location "Dashboard dropdown menu"): add, sort, indent (sub-menu), visibility by role and new tab, if those features are active.' ) ) . '</p>';
 				echo '<p><label>' . esc_html( n4s_t( 'Einträge erscheinen', 'Entries appear' ) ) . ' <select name="adminbar[parent]"><option value="site-name"' . selected( $ab['parent'], 'site-name', false ) . '>' . esc_html( n4s_t( 'im Dropdown des Seitennamens', 'in the site name dropdown' ) ) . '</option><option value="top"' . selected( $ab['parent'], 'top', false ) . '>' . esc_html( n4s_t( 'als eigene Punkte in der Leiste', 'as separate items in the bar' ) ) . '</option></select></label></p>';
 				echo '<p><strong>' . esc_html( n4s_t( 'Standard-Einträge ausblenden', 'Hide default entries' ) ) . '</strong></p><p>';
 				foreach ( n4s_theme_adminbar_nodes() as $id => $l ) {
