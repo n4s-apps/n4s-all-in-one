@@ -831,6 +831,32 @@ function n4s_apps_render_review( $p ) {
 	echo '</div>';
 }
 
+/**
+ * Version der App, die einen Tab liefert (Dateikopf „Version:“ der Datei, in der die Anzeigefunktion steht).
+ * Gilt für alle Apps mit Tab (Katalog, mitgelieferte und eigene), die Tabs des Plugins selbst zeigen nichts (Version steht oben).
+ */
+function n4s_apps_tab_version( $render ) {
+	try {
+		if ( $render instanceof Closure || ( is_string( $render ) && false === strpos( $render, '::' ) ) ) {
+			$file = ( new ReflectionFunction( $render ) )->getFileName();
+		} else {
+			$m    = is_array( $render ) ? $render : explode( '::', (string) $render );
+			$file = ( new ReflectionMethod( $m[0], $m[1] ) )->getFileName();
+		}
+	} catch ( Exception $e ) {
+		return '';
+	}
+	if ( ! is_string( $file ) || '' === $file ) {
+		return '';
+	}
+	$file = wp_normalize_path( $file );
+	if ( 0 === strpos( $file, wp_normalize_path( N4S_APPS_DIR . 'includes/' ) ) || wp_normalize_path( N4S_APPS_FILE ) === $file ) {
+		return '';
+	}
+	$h = get_file_data( $file, array( 'v' => 'Version' ) );
+	return isset( $h['v'] ) ? trim( (string) $h['v'] ) : '';
+}
+
 /** Rahmen aller Tabs: Kopfzeile (Logo, Version), Navigation links, Inhalt rechts. */
 function n4s_apps_shell( $tab ) {
 	if ( ! n4s_apps_can_view() ) {
@@ -878,7 +904,8 @@ function n4s_apps_shell( $tab ) {
 			'ki'       => n4s_t( 'Anbindung an Royal MCP für KI-Assistenten', 'Connection to Royal MCP for AI assistants' ),
 			'admin'    => n4s_t( 'Katalog-Verwaltung', 'Catalog administration' ),
 		);
-		echo '<h2 class="n4s-title">' . esc_html( $tabs[ $tab ][1] ) . '</h2>';
+		$appver = isset( $extra[ $tab ] ) ? n4s_apps_tab_version( $extra[ $tab ]['render'] ) : '';
+		echo '<h2 class="n4s-title">' . esc_html( $tabs[ $tab ][1] ) . ( '' !== $appver ? ' <small class="n4s-appver">' . esc_html( 'Version ' . $appver ) . '</small>' : '' ) . '</h2>';
 		if ( isset( $leads[ $tab ] ) ) {
 			echo '<p class="n4s-lead">' . esc_html( $leads[ $tab ] ) . '</p>';
 		}
