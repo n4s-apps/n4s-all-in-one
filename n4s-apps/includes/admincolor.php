@@ -28,7 +28,15 @@ function n4s_admincolor_palette() {
 	// Aktiver Punkt: Hauptfarbe; hebt sie sich vom Menü nicht ab, heller Ton.
 	$pal['current']    = n4s_login_contrast( $p, $menu ) >= 1.5 ? $p : n4s_login_mix( $menu, '#ffffff', 0.28 );
 	$pal['on_current'] = n4s_login_on( $pal['current'] );
-	return (array) apply_filters( 'n4s_admincolor', $pal );
+	$pal = (array) apply_filters( 'n4s_admincolor', $pal );
+	// Text normaler Buttons (heller Grund): Hauptfarbe, bei heller Hauptfarbe bis zur Lesbarkeit abgedunkelt.
+	if ( empty( $pal['btn_text'] ) ) {
+		$pal['btn_text'] = $pal['primary'];
+		for ( $t = 0.1; $t < 1 && n4s_login_contrast( $pal['btn_text'], '#f6f7f7' ) < 4.5; $t += 0.1 ) {
+			$pal['btn_text'] = n4s_login_mix( $pal['primary'], '#000000', $t );
+		}
+	}
+	return $pal;
 }
 
 /** CSS für Admin-Bereich (und Admin-Leiste im Frontend). */
@@ -56,13 +64,17 @@ function n4s_admincolor_css() {
 	$css .= '#wpadminbar #adminbarsearch:before{color:' . $k['menu_text'] . '}#wpadminbar .ab-top-menu>li>.ab-item .ab-icon:before{color:' . $k['menu_text'] . '}';
 	if ( is_admin() ) {
 		$css .= 'a{color:' . $k['primary'] . '}a:hover,a:active,a:focus{color:' . n4s_login_mix( $k['primary'], '#000000', 0.2 ) . '}';
+		// Normale Buttons ohne Primär- und Link-Buttons, sonst überschreibt ihre Textfarbe die der Primär-Buttons (:where hält die Gewichtung niedrig).
+		$not  = ':where(:not(.button-primary,.button-link,.button-link-delete))';
+		$css .= '.wp-core-ui .button' . $not . ',.wp-core-ui .button-secondary{color:' . $k['btn_text'] . ';border-color:' . $k['btn_text'] . '}';
+		$css .= '.wp-core-ui .button' . $not . ':hover,.wp-core-ui .button' . $not . ':focus,.wp-core-ui .button-secondary:hover,.wp-core-ui .button-secondary:focus{border-color:' . n4s_login_mix( $k['btn_text'], '#000000', 0.2 ) . ';color:' . n4s_login_mix( $k['btn_text'], '#000000', 0.2 ) . '}';
+		$dark = n4s_login_mix( $k['primary'], '#000000', 0.12 );
 		$css .= '.wp-core-ui .button-primary{background:' . $k['primary'] . ';border-color:' . $k['primary'] . ';color:' . $k['on_primary'] . '}';
-		$css .= '.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus{background:' . n4s_login_mix( $k['primary'], '#000000', 0.12 ) . ';border-color:' . n4s_login_mix( $k['primary'], '#000000', 0.12 ) . ';color:' . $k['on_primary'] . '}';
-		$css .= '.wp-core-ui .button,.wp-core-ui .button-secondary{color:' . $k['primary'] . ';border-color:' . $k['primary'] . '}';
-		$css .= '.wp-core-ui .button:hover,.wp-core-ui .button:focus{border-color:' . n4s_login_mix( $k['primary'], '#000000', 0.2 ) . ';color:' . n4s_login_mix( $k['primary'], '#000000', 0.2 ) . '}';
+		$css .= '.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus,.wp-core-ui .button-primary:active{background:' . $dark . ';border-color:' . $dark . ';color:' . n4s_login_on( $dark ) . '}';
 		$css .= 'input[type=checkbox]:checked::before,input[type=radio]:checked::before{color:' . $k['primary'] . '}input[type=radio]:checked::before{background:' . $k['primary'] . '}';
 		$css .= 'input:focus,select:focus,textarea:focus{border-color:' . $k['primary'] . ';box-shadow:0 0 0 1px ' . $k['primary'] . '}';
-		$css .= '.nav-tab-active,.nav-tab-active:hover{border-bottom-color:' . $k['primary'] . '}.wrap .add-new-h2,.wrap .page-title-action{border-color:' . $k['primary'] . ';color:' . $k['primary'] . '}';
+		$css .= '.nav-tab-active,.nav-tab-active:hover{border-bottom-color:' . $k['primary'] . '}.wrap .add-new-h2,.wrap .page-title-action{border-color:' . $k['btn_text'] . ';color:' . $k['btn_text'] . '}';
+		$css .= '.wrap .page-title-action:hover,.wrap .page-title-action:focus{border-color:' . n4s_login_mix( $k['btn_text'], '#000000', 0.2 ) . ';color:' . n4s_login_mix( $k['btn_text'], '#000000', 0.2 ) . '}';
 		$css .= '.wp-menu-image img{filter:none}';
 	}
 	return $css;
