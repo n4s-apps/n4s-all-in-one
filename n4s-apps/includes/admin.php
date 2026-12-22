@@ -31,10 +31,25 @@ function n4s_apps_icon_css() {
 	return '#adminmenu #toplevel_page_n4s div.wp-menu-image{background:url(' . $uri . ') center center/22px auto no-repeat;}#adminmenu #toplevel_page_n4s div.wp-menu-image:before{display:none;}';
 }
 
+/** Menü-Icon „n4s Apps“: vier Quadrate, drei weiß, eines in n4s-Blau (wie der Schriftzug per CSS, prozent-codiert). $slug = Seite des Menüs. */
+function n4s_apps_menu_icon_css( $slug ) {
+	$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20"><g fill="#fff"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="2" y="11" width="7" height="7" rx="1"/><rect x="11" y="11" width="7" height="7" rx="1"/></g><rect x="11" y="2" width="7" height="7" rx="1" fill="#00CCFF"/></svg>';
+	$sel = '#adminmenu #toplevel_page_' . sanitize_key( $slug ) . ' div.wp-menu-image';
+	return $sel . '{background:url(data:image/svg+xml,' . rawurlencode( $svg ) . ') center center/20px auto no-repeat;}' . $sel . ':before{display:none;}';
+}
+
+/** Seite, unter der das Menü „n4s Apps“ hängt (erster App-Tab), '' ohne Apps mit Tab. */
+function n4s_apps_menu_slug() {
+	$apps  = n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' );
+	$first = reset( $apps );
+	return $first ? $first[0] : '';
+}
+
 add_action(
 	'admin_head',
 	function () {
-		echo '<style>' . n4s_apps_icon_css() . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		$slug = n4s_apps_menu_slug();
+		echo '<style>' . n4s_apps_icon_css() . ( $slug ? n4s_apps_menu_icon_css( $slug ) : '' ) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 );
 
@@ -125,12 +140,31 @@ add_action(
 		$apps = n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' );
 		if ( $apps ) {
 			$first = reset( $apps );
-			add_menu_page( 'n4s Apps', 'n4s Apps', $first[2], $first[0], '', 'dashicons-screenoptions', 59 );
+			add_menu_page( 'n4s Apps', 'n4s Apps', $first[2], $first[0], '', 'none', 59 ); // Reihenfolge: Filter menu_order unten
 			foreach ( $apps as $k => $t ) {
 				add_submenu_page( $first[0], 'n4s Apps – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
 			}
 		}
 	}
+);
+
+/**
+ * „n4s Apps“ steht immer direkt unter „Plugin“. Die Position allein reicht nicht: Platz 59 belegt der Trenner von WordPress,
+ * und andere Plugins können sich dazwischenschieben. Deshalb zuletzt über die Menü-Reihenfolge.
+ */
+add_filter( 'custom_menu_order', '__return_true', PHP_INT_MAX );
+add_filter(
+	'menu_order',
+	function ( $order ) {
+		$slug = n4s_apps_menu_slug();
+		if ( ! is_array( $order ) || '' === $slug || ! in_array( 'n4s', $order, true ) || ! in_array( $slug, $order, true ) ) {
+			return $order;
+		}
+		$order = array_values( array_diff( $order, array( $slug ) ) );
+		array_splice( $order, array_search( 'n4s', $order, true ) + 1, 0, array( $slug ) );
+		return $order;
+	},
+	PHP_INT_MAX
 );
 
 /** Schlüssel der festen Tabs des Menüs „Plugin“ (alles andere aus dem Filter n4s_apps_tabs sind Apps). */
