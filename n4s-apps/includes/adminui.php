@@ -377,7 +377,7 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-main .form-table tr+tr th,.n4s-ui .n4s-main .form-table tr+tr td{border-top:1px solid #eef0f5}
 .n4s-ui .n4s-main{overflow-x:auto;padding:2px 6px 2px 6px;margin-left:-6px}.n4s-ui .n4s-main form>p:has(>.button-primary),.n4s-ui .n4s-main form>p.submit{padding:6px 0 6px 20px;margin:12px 0}
 .n4s-ui .n4s-t-admin .n4s-cols{grid-template-columns:1em minmax(100px,1.2fr) minmax(90px,1fr) 70px minmax(80px,.8fr) 80px minmax(90px,1fr) minmax(190px,auto)!important}
-.n4s-ui .n4s-title{font-size:22px;margin:0 0 2px;padding:0}
+.n4s-ui .n4s-title{font-size:22px;margin:0 0 2px;padding:0}.n4s-ui .n4s-appver{font-size:12px;font-weight:400;color:#8a92a3;margin-left:6px;letter-spacing:0}
 .n4s-ui .n4s-main input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;display:inline-block;vertical-align:middle;width:40px;height:22px;min-width:40px;margin:0 8px 0 0;border:0;border-radius:12px;background:#cdd2de;cursor:pointer;box-shadow:none;transition:background .15s}
 .n4s-ui .n4s-main input[type=checkbox]::before{content:"";position:absolute;float:none;top:3px;left:3px;width:16px;height:16px;margin:0;border-radius:50%;background:#fff;box-shadow:none;transition:left .15s}
 .n4s-ui .n4s-main input[type=checkbox]:checked{background:#00ccff}.n4s-ui .n4s-main input[type=checkbox]:checked::before{content:"";left:21px;background:#fff}
