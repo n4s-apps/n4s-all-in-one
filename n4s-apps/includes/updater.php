@@ -2,7 +2,7 @@
 /**
  * n4s Apps / Update über den normalen WordPress-Update-Prozess, Quelle: GitHub-Releases.
  *
- * - Neueste Release aus n4s-apps/n4s-plugin bzw. n4s-apps/n4s-all-in-one (oder aus N4S_APPS_GITHUB_REPO; Asset n4s-apps-plugin.zip) wird abgefragt (6 h Cache).
+ * - Neueste Release aus n4s-apps/n4s-all-in-one (oder aus N4S_APPS_GITHUB_REPO; Asset n4s-apps-plugin.zip) wird abgefragt (6 h Cache).
  * - WordPress zeigt das Update unter Dashboard → Aktualisierungen und Plugins (auch Auto-Updates).
  * - Öffentliches Repository: kein Token nötig (optional nur per Konstante N4S_APPS_GITHUB_TOKEN in wp-config.php).
  * - Das heruntergeladene ZIP wird vor der Installation wie beim manuellen Update geprüft.
@@ -12,8 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /*
- * Quelle der Updates: das Repository n4s-apps/n4s-plugin, das in n4s-apps/n4s-all-in-one umbenannt wird. Beide Namen gelten:
- * Nach der Umbenennung leitet GitHub die Abfrage weiter und liefert Asset-Adressen mit dem neuen Namen.
+ * Quelle der Updates: das Repository n4s-apps/n4s-all-in-one (bis 2.76.0 n4s-apps/n4s-plugin, der alte Name gilt weiter).
  * Mit define( 'N4S_APPS_GITHUB_REPO', 'owner/name' ) in wp-config.php gilt stattdessen dieses Repository.
  */
 if ( ! defined( 'N4S_APPS_GITHUB_REPO' ) ) {
@@ -22,7 +21,7 @@ if ( ! defined( 'N4S_APPS_GITHUB_REPO' ) ) {
 
 /** Repositories in der Reihenfolge der Abfrage. */
 function n4s_apps_gh_repos() {
-	$own = array( 'n4s-apps/n4s-plugin', 'n4s-apps/n4s-all-in-one' );
+	$own = array( 'n4s-apps/n4s-all-in-one', 'n4s-apps/n4s-plugin' );
 	if ( '' !== N4S_APPS_GITHUB_REPO && ! in_array( N4S_APPS_GITHUB_REPO, $own, true ) ) {
 		return array( N4S_APPS_GITHUB_REPO );
 	}
