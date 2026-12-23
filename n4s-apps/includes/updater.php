@@ -66,8 +66,8 @@ function n4s_apps_inspect_zip( $path ) {
 	if ( false === $main ) {
 		return n4s_t( 'Im ZIP fehlt ' . $dir . '/n4s-apps.php.', $dir . '/n4s-apps.php is missing in the ZIP.' );
 	}
-	if ( ! preg_match( '/^[ \t\/*#@]*Plugin Name:\s*n4s (?:Apps|Modules?)\s*$/mi', $main ) ) {
-		return n4s_t( 'Das ZIP ist kein n4s-Module-Plugin.', 'The ZIP is not an n4s Modules plugin.' );
+	if ( ! preg_match( '/^[ \t\/*#@]*Plugin Name:\s*n4s (?:Apps|Modules?|All in One)\s*$/mi', $main ) ) {
+		return n4s_t( 'Das ZIP gehört nicht zu n4s All in One.', 'The ZIP is not an n4s All in One plugin.' );
 	}
 	if ( ! preg_match( '/^[ \t\/*#@]*Version:\s*(\S+)/mi', $main, $m ) ) {
 		return n4s_t( 'Im ZIP wurde keine Version gefunden.', 'No version found in the ZIP.' );
@@ -232,7 +232,7 @@ add_filter(
 			return $reply;
 		}
 		$fail = function ( $msg ) {
-			return new WP_Error( 'n4s_apps_download', 'n4s Module: ' . $msg );
+			return new WP_Error( 'n4s_apps_download', 'n4s All in One: ' . $msg );
 		};
 		$res = wp_remote_get( $package, array( 'timeout' => 30, 'redirection' => 0, 'headers' => n4s_apps_gh_headers( 'application/octet-stream' ) ) );
 		if ( is_wp_error( $res ) ) {

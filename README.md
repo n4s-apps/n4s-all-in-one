@@ -1,10 +1,19 @@
 # n4s Plugin for WordPress
 
-**n4s Module** – eigenes WordPress-Plugin, mit dem PHP-Module als einzelne Dateien verwaltet und per Shortcode `[n4s_app name="..."]` in Seiten eingebunden werden. Öffentliches Repository. Lizenz: GPL-2.0-or-later (siehe `LICENSE`), kostenlose gewerbliche Nutzung erlaubt; die Marke „n4s“ (Name und Logo) ist ausgenommen.
+**n4s All in One** – Sicherheit, Backup, SEO, Datenschutz, Wartungsmodus, Menüs und Farben, Snippets, Medien-Werkzeuge und KI-Anbindung in einem Plugin. Jede Funktion ist einzeln schaltbar, dazu lassen sich Module aus einem Katalog ergänzen. Module sind einzelne PHP-Dateien, die per Shortcode `[n4s_app name="..."]` in Seiten eingebunden werden. Öffentliches Repository. Lizenz: GPL-2.0-or-later (siehe `LICENSE`), kostenlose gewerbliche Nutzung erlaubt; die Marke „n4s“ (Name und Logo) ist ausgenommen.
 
 ## Funktionen
-- Menü „Plugin“ (n4s-Logo) mit Tabs **Funktionen**, **Module**, **Sicherheit**; Module und Sicherheit lassen sich im Tab Funktionen einzeln ein-/ausschalten
-- Sicherheit: Anmeldeschutz (Sperren, Protokoll, Mail mit Zusammenfassung gesperrter IPs und häufigster Anmeldenamen) und Härtung
+- Menü „Plugin“ (n4s-Logo) mit Übersicht und einem Tab je Bereich; jede Funktion lässt sich im Tab **Funktionen** einzeln ein-/ausschalten
+- **Sicherheit:** Anmeldeschutz (Sperren, Protokoll, Mail mit Zusammenfassung gesperrter IPs und häufigster Anmeldenamen) und Härtung
+- **Backup:** Datenbank und Dateien, zeitgesteuert, mehrere Speicherziele, Wiederherstellung und Umzug
+- **SEO:** Titel, Beschreibung, noindex, Vorschau beim Teilen, strukturierte Daten, Weiterleitungen
+- **Datenschutz:** Einwilligungsbanner, Blocker für eingebettete Dienste, Protokoll der Einwilligungen
+- **Wartungsmodus:** eigene Wartungsseiten, Zeitplan, Ausnahmen, Freigabelinks
+- **Customize:** Menüs je Anmeldestatus und Rolle, Header- und Footermenü, Farbschemen, Login-Design, Dashboard-Farben, Seitenzugriff je Rolle, Seite duplizieren, Mediendatei ersetzen
+- **Snippets:** Shortcodes für Anmeldung, Link, Button und Menü
+- **KI-Anbindung:** Werkzeuge für KI-Assistenten über Royal MCP, Schreibzugriff nur nach Freigabe
+
+### Module
 - Verwaltung im Admin-Menü „Module": Upload, Update mit Versionsabgleich und Bestätigung, (De)aktivieren, Löschen
 - Eigene Module liegen in `wp-content/n4s-apps-data/apps/` und überstehen Plugin-Updates
 - Fehlerhafte Module werden automatisch deaktiviert

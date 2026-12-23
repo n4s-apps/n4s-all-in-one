@@ -194,7 +194,7 @@ function n4s_apps_tab_overview() {
 	$self   = plugin_basename( N4S_APPS_FILE );
 	$newer  = ( $pu && isset( $pu->response[ $self ] ) ) ? $pu->response[ $self ]->new_version : '';
 
-	echo '<h2>' . esc_html( n4s_t( 'Übersicht', 'Overview' ) ) . '</h2><p class="n4s-lead">' . esc_html( n4s_t( 'Zustand von n4s Module auf einen Blick', 'State of n4s Modules at a glance' ) ) . '</p>';
+	echo '<h2>' . esc_html( n4s_t( 'Übersicht', 'Overview' ) ) . '</h2><p class="n4s-lead">' . esc_html( n4s_t( 'Zustand von n4s All in One auf einen Blick', 'State of n4s All in One at a glance' ) ) . '</p>';
 	$pg = function ( $page ) {
 		return admin_url( 'admin.php?page=' . $page );
 	};

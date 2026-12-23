@@ -140,9 +140,9 @@ add_action(
 		$apps = n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' );
 		if ( $apps ) {
 			$first = reset( $apps );
-			add_menu_page( n4s_apps_brand(), n4s_apps_brand(), $first[2], $first[0], '', 'none', 59 ); // Reihenfolge: Filter menu_order unten
+			add_menu_page( n4s_apps_modules_label(), n4s_apps_modules_label(), $first[2], $first[0], '', 'none', 59 ); // Reihenfolge: Filter menu_order unten
 			foreach ( $apps as $k => $t ) {
-				add_submenu_page( $first[0], n4s_apps_brand() . ' – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
+				add_submenu_page( $first[0], n4s_apps_modules_label() . ' – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
 			}
 		}
 	}
@@ -750,7 +750,7 @@ add_action(
 		} elseif ( version_compare( $r['version'], N4S_APPS_VERSION, '>' ) ) {
 			n4s_apps_notice( 'success', n4s_t( 'Neue Version ' . $r['version'] . ' verfügbar. Aktualisieren unter Plugins oder Dashboard → Aktualisierungen.', 'New version ' . $r['version'] . ' available. Update under Plugins or Dashboard → Updates.' ), false );
 		} else {
-			n4s_apps_notice( 'success', n4s_t( 'n4s Module ist aktuell (' . N4S_APPS_VERSION . ').', 'n4s Modules is up to date (' . N4S_APPS_VERSION . ').' ), false );
+			n4s_apps_notice( 'success', n4s_t( 'n4s All in One ist aktuell (' . N4S_APPS_VERSION . ').', 'n4s All in One is up to date (' . N4S_APPS_VERSION . ').' ), false );
 		}
 		n4s_apps_back( false, 'n4s' );
 	}
@@ -892,7 +892,7 @@ function n4s_apps_shell( $tab ) {
 	}
 	if ( 'overview' !== $tab ) { // Titel und Untertitel einheitlich; die erste Überschrift des Tab-Inhalts entfällt dann
 		$leads = array(
-			'features' => n4s_t( 'Bereiche von n4s Module einzeln ein- und ausschalten', 'Switch the areas of n4s Modules on and off' ),
+			'features' => n4s_t( 'Bereiche von n4s All in One einzeln ein- und ausschalten', 'Switch the areas of n4s All in One on and off' ),
 			'apps'     => n4s_t( 'Mitgelieferte und eigene Module', 'Bundled and custom modules' ),
 			'security' => n4s_t( 'Anmeldeschutz und Härtung', 'Login protection and hardening' ),
 			'snippets' => n4s_t( 'Shortcodes für Anmeldung, Links und Buttons', 'Shortcodes for login, links and buttons' ),
@@ -1119,7 +1119,7 @@ function n4s_apps_feature_rows() {
 		),
 		'mcp'          => array(
 			n4s_t( 'KI-Anbindung (Royal MCP)', 'AI connection (Royal MCP)' ),
-			n4s_t( 'Neuer Tab „KI“: eigene Werkzeuge von n4s Module für KI-Assistenten über das Plugin Royal MCP (Status, Theme, Snippets, Sicherheit lesen; Änderungen nur nach Freigabe im Tab, standardmäßig aus). Royal MCP wird separat installiert und eingerichtet.', 'New tab "AI": n4s Modules tools for AI assistants via the Royal MCP plugin (read status, theme, snippets, security; changes only after approval in the tab, off by default). Royal MCP is installed and set up separately.' ),
+			n4s_t( 'Neuer Tab „KI“: eigene Werkzeuge von n4s All in One für KI-Assistenten über das Plugin Royal MCP (Status, Theme, Snippets, Sicherheit lesen; Änderungen nur nach Freigabe im Tab, standardmäßig aus). Royal MCP wird separat installiert und eingerichtet.', 'New tab "AI": n4s All in One tools for AI assistants via the Royal MCP plugin (read status, theme, snippets, security; changes only after approval in the tab, off by default). Royal MCP is installed and set up separately.' ),
 		),
 		'admincolor'   => array(
 			n4s_t( 'Dashboard-Farben', 'Dashboard colors' ),
