@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: n4s Apps
- * Description: n4s: Rahmen für eigene PHP-Apps und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP apps and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.73.1
+ * Description: n4s: Rahmen für eigene PHP-Module und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP modules and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
+ * Version: 2.74.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.73.1' );
+define( 'N4S_APPS_VERSION', '2.74.0' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -29,6 +29,24 @@ define( 'N4S_APPS_USER_DIR', trailingslashit( WP_CONTENT_DIR ) . 'n4s-apps-data/
 function n4s_t( $de, $en ) {
 	return ( 0 === strpos( determine_locale(), 'de' ) ) ? $de : $en;
 }
+
+/** Sichtbarer Name des Plugins und des Menüs der Module (bis 2.73 „n4s Apps“). Interne Namen (n4s_apps_…, n4s-apps, [n4s_app]) bleiben. */
+function n4s_apps_brand() {
+	return n4s_t( 'n4s Module', 'n4s Modules' );
+}
+
+/**
+ * Plugin-Liste und Aktualisierungen zeigen den neuen Namen. Der Dateikopf „Plugin Name“ bleibt „n4s Apps“: Installationen
+ * bis 2.73.1 prüfen ihn beim Update und lehnen ein ZIP mit anderem Namen ab. Ab 2.74.0 sind beide Namen erlaubt (updater.php).
+ */
+add_filter(
+	'gettext_n4s-apps',
+	function ( $translation, $text ) {
+		return 'n4s Apps' === $text ? n4s_apps_brand() : $translation;
+	},
+	10,
+	2
+);
 
 /**
  * Funktionen des Plugins (Tab Funktionen): 'apps', 'security', 'dup' (Seite duplizieren) und 'mediareplace' (Mediendatei ersetzen) und 'login' (eigenes Login-Design) und 'theme' (Theme-Engine) einzeln ein-/ausschaltbar.
@@ -142,7 +160,7 @@ function n4s_apps_bar_tabs() {
 		'features' => array( 'n4s-features', n4s_t( 'Funktionen', 'Features' ), 'edit_pages' ),
 	);
 	if ( n4s_feature_on( 'apps' ) ) {
-		$t['apps'] = array( 'n4s-apps', 'Apps', 'edit_pages' );
+		$t['apps'] = array( 'n4s-apps', n4s_t( 'Module', 'Modules' ), 'edit_pages' );
 	}
 	if ( n4s_feature_on( 'security' ) ) {
 		$t['security'] = array( 'n4s-security', n4s_t( 'Sicherheit', 'Security' ), 'edit_pages' );
@@ -208,7 +226,7 @@ function n4s_apps_badge_html( $which = 'both' ) {
 		$parts[] = n4s_t( 'Plugin-Update verfügbar', 'Plugin update available' );
 	}
 	if ( $ap && 'plugin' !== $which ) {
-		$parts[] = sprintf( n4s_t( '%d App-Update(s) verfügbar', '%d app update(s) available' ), $ap );
+		$parts[] = sprintf( n4s_t( '%d Modul-Update(s) verfügbar', '%d module update(s) available' ), $ap );
 	}
 	return ' <span class="n4s-menubadge" title="' . esc_attr( implode( ', ', $parts ) ) . '">' . $n . '</span>';
 }
@@ -328,7 +346,7 @@ add_action(
 				)
 			);
 		}
-		// Apps mit Tab: eigener Eintrag „n4s Apps“ (nur im Admin-Bereich verfügbar, dort laden die Tabs).
+		// Apps mit Tab: eigener Eintrag „n4s Module“ (nur im Admin-Bereich verfügbar, dort laden die Tabs).
 		$apps = function_exists( 'n4s_apps_tabs_list' ) ? n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' ) : array();
 		if ( $apps ) {
 			$first = reset( $apps );
@@ -336,7 +354,7 @@ add_action(
 				array(
 					'id'     => 'n4s-apps-menu',
 					'parent' => 'site-name',
-					'title'  => 'n4s Apps',
+					'title'  => n4s_apps_brand(),
 					'href'   => admin_url( 'admin.php?page=' . $first[0] ),
 				)
 			);
@@ -387,7 +405,7 @@ add_action(
 			delete_option( 'n4s_apps_updated_notice' );
 			return;
 		}
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( n4s_t( 'n4s Apps wurde aktualisiert auf Version ' . N4S_APPS_VERSION . '. ', 'n4s Apps was updated to version ' . N4S_APPS_VERSION . '. ' ) ) . '<a href="' . esc_url( admin_url( 'admin.php?page=n4s' ) ) . '">' . esc_html( n4s_t( 'Zur n4s-Übersicht', 'Go to the n4s overview' ) ) . '</a></p></div>';
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( n4s_t( 'n4s Module wurde aktualisiert auf Version ' . N4S_APPS_VERSION . '. ', 'n4s Modules was updated to version ' . N4S_APPS_VERSION . '. ' ) ) . '<a href="' . esc_url( admin_url( 'admin.php?page=n4s' ) ) . '">' . esc_html( n4s_t( 'Zur n4s-Übersicht', 'Go to the n4s overview' ) ) . '</a></p></div>';
 	}
 );
 
@@ -400,7 +418,7 @@ add_action(
 			update_option( 'n4s_apps_seen_version', N4S_APPS_VERSION, false );
 			if ( '' !== $seen ) {
 				update_option( 'n4s_apps_updated_notice', 1, false );
-				n4s_apps_activity( n4s_t( 'Plugin n4s Apps aktualisiert: ', 'Plugin n4s Apps updated: ' ) . $seen . ' → ' . N4S_APPS_VERSION, '' );
+				n4s_apps_activity( n4s_t( 'Plugin n4s Module aktualisiert: ', 'Plugin n4s Modules updated: ' ) . $seen . ' → ' . N4S_APPS_VERSION, '' );
 			}
 		}
 	},
@@ -488,7 +506,7 @@ add_action(
 				require_once $f['file'];
 			} catch ( \Throwable $e ) {
 				n4s_apps_disable_key( $key );
-				error_log( 'n4s Apps: ' . $key . ' deaktiviert: ' . $e->getMessage() );
+				error_log( 'n4s Module: ' . $key . ' deaktiviert: ' . $e->getMessage() );
 			}
 			$GLOBALS['n4s_loading'] = null;
 			foreach ( array_diff( array_keys( $GLOBALS['n4s_apps'] ), $before ) as $slug ) {
@@ -508,7 +526,7 @@ add_shortcode(
 
 		if ( ! n4s_feature_on( 'apps' ) ) {
 			return current_user_can( 'manage_options' )
-				? '<p>n4s: ' . esc_html( n4s_t( 'Apps sind unter n4s → Funktionen ausgeschaltet.', 'Apps are switched off under n4s → Features.' ) ) . '</p>'
+				? '<p>n4s: ' . esc_html( n4s_t( 'Module sind unter n4s → Funktionen ausgeschaltet.', 'Modules are switched off under n4s → Features.' ) ) . '</p>'
 				: '';
 		}
 		if ( isset( $GLOBALS['n4s_apps_blocked'][ $slug ] ) ) { // Lizenz gesperrt oder abgelaufen
@@ -519,11 +537,11 @@ add_shortcode(
 		}
 		if ( ! isset( $apps[ $slug ] ) ) {
 			return current_user_can( 'manage_options' )
-				? '<p>n4s Apps: ' . esc_html( n4s_t( 'App "' . $slug . '" nicht gefunden oder deaktiviert.', 'App "' . $slug . '" not found or disabled.' ) ) . '</p>'
+				? '<p>n4s Module: ' . esc_html( n4s_t( 'Modul "' . $slug . '" nicht gefunden oder deaktiviert.', 'Module "' . $slug . '" not found or disabled.' ) ) . '</p>'
 				: '';
 		}
 		if ( $apps[ $slug ]['login'] && ! is_user_logged_in() ) {
-			return '<p>' . esc_html( n4s_t( 'Bitte melde dich an, um diese App zu nutzen.', 'Please log in to use this app.' ) ) . '</p>';
+			return '<p>' . esc_html( n4s_t( 'Bitte melde dich an, um dieses Modul zu nutzen.', 'Please log in to use this module.' ) ) . '</p>';
 		}
 		$out = (string) call_user_func( $apps[ $slug ]['render'], $atts );
 		$ver = n4s_apps_file_version( $slug );

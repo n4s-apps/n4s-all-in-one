@@ -37,13 +37,13 @@ function n4s_apps_validate_code( $code ) {
 		return n4s_t( 'Das ist keine PHP-Datei (<?php fehlt).', 'This is not a PHP file (<?php missing).' );
 	}
 	if ( false === strpos( $code, 'n4s_register_app' ) ) {
-		return n4s_t( 'Die Datei registriert keine App (n4s_register_app fehlt).', 'The file does not register an app (n4s_register_app missing).' );
+		return n4s_t( 'Die Datei registriert kein Modul (n4s_register_app fehlt).', 'The file does not register a module (n4s_register_app missing).' );
 	}
 	if ( ! preg_match( '/defined\s*\(\s*[\'"]ABSPATH[\'"]\s*\)/', $code ) ) {
 		return n4s_t( 'Aus Sicherheitsgründen muss die Datei mit defined( \'ABSPATH\' ) || exit; geschützt sein, damit sie nicht direkt aufrufbar ist.', 'For security, the file must be protected with defined( \'ABSPATH\' ) || exit; so it cannot be called directly.' );
 	}
 	if ( ! n4s_apps_meta( $code )['slugs'] ) {
-		return n4s_t( 'Der App-Name (Slug) muss in n4s_register_app( \'name\', … ) als feste Zeichenkette stehen.', 'The app slug must be a literal string in n4s_register_app( \'name\', … ).' );
+		return n4s_t( 'Der Modulname (Slug) muss in n4s_register_app( \'name\', … ) als feste Zeichenkette stehen.', 'The module slug must be a literal string in n4s_register_app( \'name\', … ).' );
 	}
 	// Die Syntaxprüfung zerlegt die ganze Datei in Tokens (bei großen Apps 20 MB und mehr): Speichergrenze anheben
 	// (wie WordPress im Admin), vorher Zwischenspeicher freigeben und das Ergebnis sofort verwerfen.
@@ -109,23 +109,23 @@ function n4s_apps_compare( $old_code, $new_code, $target, $upload_name ) {
 
 	if ( $old['slugs'] !== $new['slugs'] ) {
 		$res['error'] = n4s_t(
-			'Das Update gehört nicht zu dieser App. Installiert: ' . implode( ', ', $old['slugs'] ) . ' · Hochgeladen: ' . implode( ', ', $new['slugs'] ) . '. Es wurde nichts verändert.',
-			'This update does not belong to this app. Installed: ' . implode( ', ', $old['slugs'] ) . ' · Uploaded: ' . implode( ', ', $new['slugs'] ) . '. Nothing was changed.'
+			'Das Update gehört nicht zu diesem Modul. Installiert: ' . implode( ', ', $old['slugs'] ) . ' · Hochgeladen: ' . implode( ', ', $new['slugs'] ) . '. Es wurde nichts verändert.',
+			'This update does not belong to this module. Installed: ' . implode( ', ', $old['slugs'] ) . ' · Uploaded: ' . implode( ', ', $new['slugs'] ) . '. Nothing was changed.'
 		);
 		return $res;
 	}
 	if ( $old['name'] && $new['name'] && 0 !== strcasecmp( $old['name'], $new['name'] ) ) {
-		$res['warnings'][] = n4s_t( 'Der App-Name weicht ab: „' . $old['name'] . '" → „' . $new['name'] . '".', 'The app name differs: "' . $old['name'] . '" → "' . $new['name'] . '".' );
+		$res['warnings'][] = n4s_t( 'Der Modulname weicht ab: „' . $old['name'] . '" → „' . $new['name'] . '".', 'The module name differs: "' . $old['name'] . '" → "' . $new['name'] . '".' );
 	}
 	if ( $upload_name && $upload_name !== $target ) {
 		$res['warnings'][] = n4s_t( 'Der Dateiname weicht ab: ' . $target . ' → ' . $upload_name . '. Gespeichert wird als ' . $target . '.', 'The file name differs: ' . $target . ' → ' . $upload_name . '. It will be saved as ' . $target . '.' );
 	}
 	if ( '' === $new['version'] && '' === $old['version'] ) {
-		$res['notes'][] = n4s_t( 'Weder die installierte App noch das Update haben eine Versionsangabe (ältere App). Verglichen wurde nur der App-Name. Tipp: „Version:" und „App Name:" im Dateikopf ergänzen, dann ist künftig ein Versionsabgleich möglich.', 'Neither the installed app nor the update has a version (older app). Only the app name was compared. Tip: add "Version:" and "App Name:" to the file header to enable version comparison in future.' );
+		$res['notes'][] = n4s_t( 'Weder das installierte Modul noch das Update haben eine Versionsangabe (älteres Modul). Verglichen wurde nur der Modulname. Tipp: „Version:" und „App Name:" im Dateikopf ergänzen, dann ist künftig ein Versionsabgleich möglich.', 'Neither the installed module nor the update has a version (older module). Only the module name was compared. Tip: add "Version:" and "App Name:" to the file header to enable version comparison in future.' );
 	} elseif ( '' === $new['version'] ) {
-		$res['warnings'][] = n4s_t( 'Das Update enthält keine Versionsangabe („Version:" im Dateikopf), die installierte App hat Version ' . $old['version'] . '.', 'The update has no version ("Version:" in the file header), the installed app has version ' . $old['version'] . '.' );
+		$res['warnings'][] = n4s_t( 'Das Update enthält keine Versionsangabe („Version:" im Dateikopf), das installierte Modul hat Version ' . $old['version'] . '.', 'The update has no version ("Version:" in the file header), the installed module has version ' . $old['version'] . '.' );
 	} elseif ( '' === $old['version'] ) {
-		$res['notes'][] = n4s_t( 'Die installierte App hat keine Versionsangabe, ein Versionsvergleich ist nicht möglich.', 'The installed app has no version, so versions cannot be compared.' );
+		$res['notes'][] = n4s_t( 'Das installierte Modul hat keine Versionsangabe, ein Versionsvergleich ist nicht möglich.', 'The installed module has no version, so versions cannot be compared.' );
 	} else {
 		$res['cmp'] = version_compare( $new['version'], $old['version'] );
 		if ( 0 === $res['cmp'] ) {

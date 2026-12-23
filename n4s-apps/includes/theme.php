@@ -5,7 +5,7 @@
  *
  * Alles läuft über WordPress-Hooks und braucht keine Änderung am Theme. Die Menü-Funktionen sind theme-unabhängig.
  * Die Farbschemen setzen die Farbvariablen von Neve (--nv-…); bei anderen Themes färben sie Hintergrund und Text der Seite.
- * Jedes Modul ist im Tab „Customize“ einzeln schaltbar (Standard: aus).
+ * Jede Theme-Funktion ist im Tab „Customize“ einzeln schaltbar (Standard: aus).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -1226,7 +1226,7 @@ N4SJS;
 		return $h . '</select>';
 	}
 
-	/** Module der Theme-Engine: Schlüssel => [ Titel, Beschreibung ]. */
+	/** Theme-Funktionen: Schlüssel => [ Titel, Beschreibung ]. */
 	function n4s_theme_mods() {
 		return array(
 			'menus'       => array( n4s_t( 'Menü je Anmeldestatus und Rolle', 'Menu by login status and role' ), n4s_t( 'Zeigt für Besucher, Angemeldete und einzelne Rollen unterschiedliche Menüs an derselben Menüposition.', 'Shows different menus at the same menu location for visitors, logged-in users and individual roles.' ) ),
@@ -1242,7 +1242,7 @@ N4SJS;
 		);
 	}
 
-	/** Module ohne eigene Einstellungen: erscheinen oben unter „Funktionen“. */
+	/** Theme-Funktionen ohne eigene Einstellungen: erscheinen oben unter „Funktionen“. */
 	function n4s_theme_simple_mods() {
 		return array( 'items', 'loginout', 'newtab', 'page' );
 	}
