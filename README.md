@@ -3,7 +3,7 @@
 **n4s All in One** – Sicherheit, Backup, SEO, Datenschutz, Wartungsmodus, Menüs und Farben, Snippets, Medien-Werkzeuge und KI-Anbindung in einem Plugin. Jede Funktion ist einzeln schaltbar, dazu lassen sich Module aus einem Katalog ergänzen. Module sind einzelne PHP-Dateien, die per Shortcode `[n4s_app name="..."]` in Seiten eingebunden werden. Öffentliches Repository. Lizenz: GPL-2.0-or-later (siehe `LICENSE`), kostenlose gewerbliche Nutzung erlaubt; die Marke „n4s“ (Name und Logo) ist ausgenommen.
 
 ## Funktionen
-- Menü „Plugin“ (n4s-Logo) mit Übersicht und einem Tab je Bereich; jede Funktion lässt sich im Tab **Funktionen** einzeln ein-/ausschalten
+- Menü „All in One“ (n4s-Logo) mit Übersicht und einem Tab je Bereich; jede Funktion lässt sich im Tab **Funktionen** einzeln ein-/ausschalten
 - **Sicherheit:** Anmeldeschutz (Sperren, Protokoll, Mail mit Zusammenfassung gesperrter IPs und häufigster Anmeldenamen) und Härtung
 - **Backup:** Datenbank und Dateien, zeitgesteuert, mehrere Speicherziele, Wiederherstellung und Umzug
 - **SEO:** Titel, Beschreibung, noindex, Vorschau beim Teilen, strukturierte Daten, Weiterleitungen

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: Sicherheit, Backup, SEO, Datenschutz, Wartungsmodus, Menüs und Farben, Snippets, Medien-Werkzeuge und KI-Anbindung in einem Plugin. Jede Funktion ist einzeln schaltbar, dazu lassen sich Module aus einem Katalog ergänzen.
- * Version: 2.75.0
+ * Version: 2.75.1
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.75.0' );
+define( 'N4S_APPS_VERSION', '2.75.1' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -33,6 +33,11 @@ function n4s_t( $de, $en ) {
 /** Sichtbarer Name des Plugins (bis 2.73 „n4s Apps“, 2.74 „n4s Module“). Interne Namen (n4s_apps_…, n4s-apps, [n4s_app]) bleiben. */
 function n4s_apps_brand() {
 	return 'n4s All in One';
+}
+
+/** Beschriftung neben dem n4s-Logo (Menü links, Kopfzeile der Verwaltung): Name des Plugins ohne „n4s“. */
+function n4s_apps_menu_label() {
+	return 'All in One';
 }
 
 /** Sichtbarer Name des Menüs der Module. */
@@ -309,7 +314,7 @@ add_action( 'wp_footer', function () {
 	}
 } );
 
-/** Hinweis im WordPress-Menü: ein Hinweis am Eintrag „Plugin“ (Summe aus Plugin- und App-Updates). */
+/** Hinweis im WordPress-Menü: ein Hinweis am Eintrag „All in One“ (Summe aus Plugin- und App-Updates). */
 add_action(
 	'admin_menu',
 	function () {
@@ -327,7 +332,7 @@ add_action(
 	99
 );
 
-/** Admin-Leiste: Untermenü „n4s“ im Dropdown des Seitennamens (Admin-Bereich und Website). */
+/** Admin-Leiste: Untermenü „n4s All in One“ im Dropdown des Seitennamens (Admin-Bereich und Website). */
 add_action(
 	'admin_bar_menu',
 	function ( $bar ) {
@@ -338,7 +343,7 @@ add_action(
 			array(
 				'id'     => 'n4s-menu',
 				'parent' => 'site-name',
-				'title'  => 'n4s' . n4s_apps_badge_html( 'both' ),
+				'title'  => esc_html( n4s_apps_brand() ) . n4s_apps_badge_html( 'both' ),
 				'href'   => admin_url( 'admin.php?page=n4s' ),
 			)
 		);
@@ -571,7 +576,7 @@ add_shortcode(
 
 		if ( ! n4s_feature_on( 'apps' ) ) {
 			return current_user_can( 'manage_options' )
-				? '<p>n4s: ' . esc_html( n4s_t( 'Module sind unter n4s → Funktionen ausgeschaltet.', 'Modules are switched off under n4s → Features.' ) ) . '</p>'
+				? '<p>n4s: ' . esc_html( n4s_t( 'Module sind unter n4s All in One → Funktionen ausgeschaltet.', 'Modules are switched off under n4s All in One → Features.' ) ) . '</p>'
 				: '';
 		}
 		if ( isset( $GLOBALS['n4s_apps_blocked'][ $slug ] ) ) { // Lizenz gesperrt oder abgelaufen

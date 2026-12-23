@@ -132,11 +132,11 @@ function n4s_apps_pending_key() {
 add_action(
 	'admin_menu',
 	function () {
-		add_menu_page( 'n4s', 'Plugin', 'edit_pages', 'n4s', '', 'none', 58 ); // Seite liefert der erste Unterpunkt (Übersicht)
+		add_menu_page( n4s_apps_brand(), n4s_apps_menu_label(), 'edit_pages', 'n4s', '', 'none', 58 ); // Seite liefert der erste Unterpunkt (Übersicht)
 		foreach ( n4s_apps_tabs_list( current_user_can( 'manage_options' ), true ) as $k => $t ) {
-			add_submenu_page( 'n4s', 'n4s – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
+			add_submenu_page( 'n4s', n4s_apps_brand() . ' – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
 		}
-		// Apps (Katalog- und eigene Apps mit Tab) haben ein eigenes Menü „n4s Module“, nicht mehr das Menü „Plugin“.
+		// Apps (Katalog- und eigene Apps mit Tab) haben ein eigenes Menü „n4s Module“, nicht mehr das Menü „All in One“.
 		$apps = n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' );
 		if ( $apps ) {
 			$first = reset( $apps );
@@ -149,7 +149,7 @@ add_action(
 );
 
 /**
- * „n4s Module“ steht immer direkt unter „Plugin“. Die Position allein reicht nicht: Platz 59 belegt der Trenner von WordPress,
+ * „n4s Module“ steht immer direkt unter „All in One“. Die Position allein reicht nicht: Platz 59 belegt der Trenner von WordPress,
  * und andere Plugins können sich dazwischenschieben. Deshalb zuletzt über die Menü-Reihenfolge.
  */
 add_filter( 'custom_menu_order', '__return_true', PHP_INT_MAX );
@@ -167,7 +167,7 @@ add_filter(
 	PHP_INT_MAX
 );
 
-/** Schlüssel der festen Tabs des Menüs „Plugin“ (alles andere aus dem Filter n4s_apps_tabs sind Apps). */
+/** Schlüssel der festen Tabs des Menüs „All in One“ (alles andere aus dem Filter n4s_apps_tabs sind Apps). */
 function n4s_apps_core_tab_keys() {
 	return array( 'overview', 'features', 'apps', 'security', 'snippets', 'theme', 'backup', 'consent', 'ki', 'maintenance', 'seo', 'admin' );
 }
@@ -869,7 +869,7 @@ function n4s_apps_shell( $tab ) {
 
 	echo '<div class="wrap n4s-ui"><h1 class="screen-reader-text">n4s</h1>';
 	echo '<style>' . n4s_apps_ui_css() . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput -- feste Stilvorlage.
-	echo '<div class="n4s-top"><span class="n4s-logo">' . n4s_apps_logo( false, ' height="26"' ) . '</span><span class="n4s-for">for WordPress</span><span class="n4s-ver">' . n4s_apps_byline( N4S_APPS_VERSION ) . '</span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<div class="n4s-top"><span class="n4s-logo">' . n4s_apps_logo( false, ' height="26"' ) . '</span><span class="n4s-for">' . esc_html( n4s_apps_menu_label() ) . '</span><span class="n4s-ver">' . n4s_apps_byline( N4S_APPS_VERSION ) . '</span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 
 	$nkey = 'n4s_apps_notice_' . get_current_user_id();
 	$note = get_transient( $nkey );
@@ -1111,7 +1111,7 @@ function n4s_apps_feature_rows() {
 		),
 		'barmenu'      => array(
 			n4s_t( 'n4s Admin-Dropdown', 'n4s admin dropdown' ),
-			n4s_t( 'Eintrag „n4s“ mit Untermenü (Übersicht, Funktionen, Module, Sicherheit, Snippets, Customize) im Dropdown des Seitennamens in der Admin-Leiste oben, im Admin-Bereich und auf der Website. Ausgeschaltet: der Eintrag verschwindet; das „Dashboard Dropdown Menü“ der WP-Customize bleibt davon unberührt.', 'Entry "n4s" with sub-menu (overview, features, modules, security, snippets, theme) in the site name dropdown of the admin bar at the top, in the admin area and on the website. Switched off: the entry disappears; the "Dashboard dropdown menu" of WP-Customize is not affected.' ),
+			n4s_t( 'Eintrag „n4s All in One“ mit Untermenü (Übersicht, Funktionen, Module, Sicherheit, Snippets, Customize) im Dropdown des Seitennamens in der Admin-Leiste oben, im Admin-Bereich und auf der Website. Ausgeschaltet: der Eintrag verschwindet; das „Dashboard Dropdown Menü“ der WP-Customize bleibt davon unberührt.', 'Entry "n4s All in One" with sub-menu (overview, features, modules, security, snippets, theme) in the site name dropdown of the admin bar at the top, in the admin area and on the website. Switched off: the entry disappears; the "Dashboard dropdown menu" of WP-Customize is not affected.' ),
 		),
 		'theme'        => array(
 			'WP-Customize',
