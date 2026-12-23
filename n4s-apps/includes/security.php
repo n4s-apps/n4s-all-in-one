@@ -94,7 +94,7 @@ function n4s_sec_t( $de ) {
 			'[%s] %d abgelehnte Anmeldeversuche in 24 Stunden' => '[%s] %d rejected login attempts in 24 hours',
 			"In den letzten 24 Stunden wurden %d Anmeldeversuche abgelehnt (Schwelle: %d).\nLetzte IP: %s\nZeit: %s" => "In the last 24 hours %d login attempts were rejected (threshold: %d).\nLast IP: %s\nTime: %s",
 			'Zu den Einstellungen'                => 'Go to settings',
-			'Details: n4s → Sicherheit'           => 'Details: n4s → Security',
+			'Details: n4s All in One → Sicherheit'           => 'Details: n4s All in One → Security',
 			'Aktuell aktive Sperren: %d'          => 'Currently active lockouts: %d',
 			'Gesperrte IPs (24 Std.): %d'         => 'Locked IPs (24 h): %d',
 			'%d× gesperrt'                        => '%d× locked',
@@ -362,7 +362,7 @@ function n4s_sec_failed( $username ) {
 			sprintf( n4s_sec_t( '[%s] %d abgelehnte Anmeldeversuche in 24 Stunden' ), get_bloginfo( 'name' ), $sum ),
 			sprintf( n4s_sec_t( "In den letzten 24 Stunden wurden %d Anmeldeversuche abgelehnt (Schwelle: %d).\nLetzte IP: %s\nZeit: %s" ), $sum, (int) $o['notify_fails'], $ip, n4s_sec_dt( $now ) )
 			. "\n\n" . n4s_sec_mail_summary( $s, $now )
-			. "\n\n" . n4s_sec_t( 'Details: n4s → Sicherheit' )
+			. "\n\n" . n4s_sec_t( 'Details: n4s All in One → Sicherheit' )
 		);
 	}
 	if ( n4s_sec_trusted() || 0 !== n4s_sec_locked( $ip ) ) {
