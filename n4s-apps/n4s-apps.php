@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: n4s: Rahmen für eigene PHP-Module und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP modules and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.74.0
+ * Version: 2.74.1
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.74.0' );
+define( 'N4S_APPS_VERSION', '2.74.1' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -516,6 +516,42 @@ add_action(
 	}
 );
 
+/**
+ * Inline-Skripte bei Block-Themes erst im Footer ausgeben: WordPress schickt dort die fertige Vorlage durch wptexturize()
+ * und macht dabei in Skripten aus && ein &#038;&#038;, das Skript bricht ab. Klassische Themes bleiben unverändert.
+ * Auch für Module, die ihre Oberfläche ohne Shortcode ausgeben (z. B. über the_content).
+ */
+function n4s_apps_inline_scripts( $html ) {
+	static $seen = array();
+	$html = (string) $html;
+	if ( ! function_exists( 'wp_is_block_theme' ) || ! wp_is_block_theme() || is_admin() || is_feed() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || did_action( 'wp_footer' ) ) {
+		return $html;
+	}
+	$out = preg_replace_callback(
+		'#<script\b([^>]*)>.*?</script>#is',
+		function ( $m ) use ( &$seen ) {
+			// Nur ausführbare Inline-Skripte: keine Dateien (src) und keine Daten (z. B. application/json).
+			if ( preg_match( '/\ssrc\s*=/i', $m[1] ) || ( preg_match( '/\stype\s*=\s*["\']?([^"\'\s>]+)/i', $m[1], $t ) && ! preg_match( '#^(module|(text|application)/(x-)?javascript)$#i', $t[1] ) ) ) {
+				return $m[0];
+			}
+			$key = md5( $m[0] );
+			if ( ! isset( $seen[ $key ] ) ) { // dieselbe Ausgabe kann mehrfach erzeugt werden (z. B. für einen Textauszug)
+				$seen[ $key ] = true;
+				add_action(
+					'wp_footer',
+					function () use ( $m ) {
+						echo $m[0] . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Skript des Moduls, unverändert
+					},
+					15
+				);
+			}
+			return '';
+		},
+		$html
+	);
+	return null === $out ? $html : $out;
+}
+
 /** Shortcode: [n4s_app name="hello"] */
 add_shortcode(
 	'n4s_app',
@@ -543,7 +579,7 @@ add_shortcode(
 		if ( $apps[ $slug ]['login'] && ! is_user_logged_in() ) {
 			return '<p>' . esc_html( n4s_t( 'Bitte melde dich an, um dieses Modul zu nutzen.', 'Please log in to use this module.' ) ) . '</p>';
 		}
-		$out = (string) call_user_func( $apps[ $slug ]['render'], $atts );
+		$out = n4s_apps_inline_scripts( call_user_func( $apps[ $slug ]['render'], $atts ) );
 		$ver = n4s_apps_file_version( $slug );
 		// Versionsanzeige automatisch anhängen (nicht doppelt, wenn die App sie selbst liefert).
 		if ( $ver && false === strpos( $out, 'n4s-app-ver' ) ) {
