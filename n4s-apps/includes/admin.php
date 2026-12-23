@@ -31,14 +31,14 @@ function n4s_apps_icon_css() {
 	return '#adminmenu #toplevel_page_n4s div.wp-menu-image{background:url(' . $uri . ') center center/22px auto no-repeat;}#adminmenu #toplevel_page_n4s div.wp-menu-image:before{display:none;}';
 }
 
-/** Menü-Icon „n4s Apps“: vier Quadrate, drei weiß, eines in n4s-Blau (wie der Schriftzug per CSS, prozent-codiert). $slug = Seite des Menüs. */
+/** Menü-Icon „n4s Module“: vier Quadrate, drei weiß, eines in n4s-Blau (wie der Schriftzug per CSS, prozent-codiert). $slug = Seite des Menüs. */
 function n4s_apps_menu_icon_css( $slug ) {
 	$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20"><g fill="#fff"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="2" y="11" width="7" height="7" rx="1"/><rect x="11" y="11" width="7" height="7" rx="1"/></g><rect x="11" y="2" width="7" height="7" rx="1" fill="#00CCFF"/></svg>';
 	$sel = '#adminmenu #toplevel_page_' . sanitize_key( $slug ) . ' div.wp-menu-image';
 	return $sel . '{background:url(data:image/svg+xml,' . rawurlencode( $svg ) . ') center center/20px auto no-repeat;}' . $sel . ':before{display:none;}';
 }
 
-/** Seite, unter der das Menü „n4s Apps“ hängt (erster App-Tab), '' ohne Apps mit Tab. */
+/** Seite, unter der das Menü „n4s Module“ hängt (erster App-Tab), '' ohne Apps mit Tab. */
 function n4s_apps_menu_slug() {
 	$apps  = n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' );
 	$first = reset( $apps );
@@ -117,7 +117,7 @@ function n4s_apps_read_upload( $key, $max_bytes ) {
 function n4s_apps_post_key() {
 	$key = sanitize_text_field( wp_unslash( isset( $_POST['key'] ) ? $_POST['key'] : '' ) );
 	if ( ! preg_match( '/^(bundled|user):([a-z0-9_-]+\.php)$/', $key, $m ) || ! n4s_apps_valid_name( $m[2] ) ) {
-		n4s_apps_notice( 'error', n4s_t( 'Ungültige App.', 'Invalid app.' ) );
+		n4s_apps_notice( 'error', n4s_t( 'Ungültiges Modul.', 'Invalid module.' ) );
 		n4s_apps_back();
 	}
 	return array( $key, $m[1], $m[2] );
@@ -136,20 +136,20 @@ add_action(
 		foreach ( n4s_apps_tabs_list( current_user_can( 'manage_options' ), true ) as $k => $t ) {
 			add_submenu_page( 'n4s', 'n4s – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
 		}
-		// Apps (Katalog- und eigene Apps mit Tab) haben ein eigenes Menü „n4s Apps“, nicht mehr das Menü „Plugin“.
+		// Apps (Katalog- und eigene Apps mit Tab) haben ein eigenes Menü „n4s Module“, nicht mehr das Menü „Plugin“.
 		$apps = n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' );
 		if ( $apps ) {
 			$first = reset( $apps );
-			add_menu_page( 'n4s Apps', 'n4s Apps', $first[2], $first[0], '', 'none', 59 ); // Reihenfolge: Filter menu_order unten
+			add_menu_page( n4s_apps_brand(), n4s_apps_brand(), $first[2], $first[0], '', 'none', 59 ); // Reihenfolge: Filter menu_order unten
 			foreach ( $apps as $k => $t ) {
-				add_submenu_page( $first[0], 'n4s Apps – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
+				add_submenu_page( $first[0], n4s_apps_brand() . ' – ' . $t[1], $t[1], $t[2], $t[0], function () use ( $k ) { n4s_apps_shell( $k ); } );
 			}
 		}
 	}
 );
 
 /**
- * „n4s Apps“ steht immer direkt unter „Plugin“. Die Position allein reicht nicht: Platz 59 belegt der Trenner von WordPress,
+ * „n4s Module“ steht immer direkt unter „Plugin“. Die Position allein reicht nicht: Platz 59 belegt der Trenner von WordPress,
  * und andere Plugins können sich dazwischenschieben. Deshalb zuletzt über die Menü-Reihenfolge.
  */
 add_filter( 'custom_menu_order', '__return_true', PHP_INT_MAX );
@@ -179,7 +179,7 @@ function n4s_apps_tabs_list( $admin, $menu = false, $group = 'plugin' ) {
 		'features' => array( 'n4s-features', n4s_t( 'Funktionen', 'Features' ), 'edit_pages' ),
 	);
 	if ( n4s_feature_on( 'apps' ) ) {
-		$t['apps'] = array( 'n4s-apps', 'Apps', 'edit_pages' );
+		$t['apps'] = array( 'n4s-apps', n4s_t( 'Module', 'Modules' ), 'edit_pages' );
 	}
 	if ( n4s_feature_on( 'security' ) ) {
 		$t['security'] = array( 'n4s-security', n4s_t( 'Sicherheit', 'Security' ), 'edit_pages' );
@@ -212,7 +212,7 @@ function n4s_apps_extra_tabs() {
 	foreach ( (array) apply_filters( 'n4s_apps_tabs', array() ) as $k => $t ) {
 		$k = sanitize_key( $k );
 		if ( $k && ! in_array( $k, array( 'overview', 'features', 'apps', 'security', 'snippets' ), true ) && is_array( $t ) && ! empty( $t['page'] ) && ! empty( $t['label'] ) && ! empty( $t['render'] ) && is_callable( $t['render'] ) ) {
-			// Gruppe: feste n4s-Tabs bleiben im Menü Plugin, Apps kommen ins Menü „n4s Apps“ (überschreibbar mit 'menu' => 'plugin'|'apps').
+			// Gruppe: feste n4s-Tabs bleiben im Menü Plugin, Apps kommen ins Menü „n4s Module“ (überschreibbar mit 'menu' => 'plugin'|'apps').
 			$grp = ( isset( $t['menu'] ) && in_array( $t['menu'], array( 'plugin', 'apps' ), true ) ) ? $t['menu'] : ( in_array( $k, n4s_apps_core_tab_keys(), true ) ? 'plugin' : 'apps' );
 			$out[ $k ] = array(
 				'page'   => sanitize_key( $t['page'] ),
@@ -269,25 +269,25 @@ add_action(
 			$taken = n4s_apps_installed_slugs();
 			foreach ( n4s_apps_meta( $code )['slugs'] as $s ) {
 				if ( isset( $taken[ $s ] ) ) {
-					n4s_apps_notice( 'error', n4s_t( 'Der App-Name „' . $s . '" ist bereits vergeben (' . substr( $taken[ $s ], strpos( $taken[ $s ], ':' ) + 1 ) . '). Bitte einen anderen Namen wählen oder die vorhandene App per „Update" ersetzen.', 'The app name "' . $s . '" is already in use (' . substr( $taken[ $s ], strpos( $taken[ $s ], ':' ) + 1 ) . '). Choose another name or replace the existing app via "Update".' ) );
+					n4s_apps_notice( 'error', n4s_t( 'Der Modulname „' . $s . '" ist bereits vergeben (' . substr( $taken[ $s ], strpos( $taken[ $s ], ':' ) + 1 ) . '). Bitte einen anderen Namen wählen oder das vorhandene Modul per „Update" ersetzen.', 'The module name "' . $s . '" is already in use (' . substr( $taken[ $s ], strpos( $taken[ $s ], ':' ) + 1 ) . '). Choose another name or replace the existing module via "Update".' ) );
 					n4s_apps_back();
 				}
 			}
 			if ( ! n4s_apps_prepare_dir() ) {
-				n4s_apps_notice( 'error', n4s_t( 'Der Ordner für eigene Apps konnte nicht angelegt werden.', 'The folder for custom apps could not be created.' ) );
+				n4s_apps_notice( 'error', n4s_t( 'Der Ordner für eigene Module konnte nicht angelegt werden.', 'The folder for custom modules could not be created.' ) );
 				n4s_apps_back();
 			}
 			if ( false === file_put_contents( $path, $code, LOCK_EX ) ) {
 				n4s_apps_notice( 'error', n4s_t( 'Die Datei konnte nicht gespeichert werden.', 'The file could not be saved.' ) );
 				n4s_apps_back();
 			}
-			n4s_apps_notice( 'success', n4s_t( 'App hinzugefügt: ', 'App added: ' ) . $name );
+			n4s_apps_notice( 'success', n4s_t( 'Modul hinzugefügt: ', 'Module added: ' ) . $name );
 			n4s_apps_back();
 		}
 
 		// Update: erst vergleichen, dann bestätigen lassen. Es wird noch nichts geschrieben.
 		if ( ! file_exists( $path ) ) {
-			n4s_apps_notice( 'error', n4s_t( 'App-Datei ' . $name . ' nicht gefunden.', 'App file ' . $name . ' not found.' ) );
+			n4s_apps_notice( 'error', n4s_t( 'Modul-Datei ' . $name . ' nicht gefunden.', 'Module file ' . $name . ' not found.' ) );
 			n4s_apps_back();
 		}
 		$old_code = (string) file_get_contents( $path );
@@ -336,7 +336,7 @@ add_action(
 			n4s_apps_back();
 		}
 		if ( md5( (string) file_get_contents( $path ) ) !== $p['old_hash'] ) {
-			n4s_apps_notice( 'error', n4s_t( 'Die installierte App wurde zwischenzeitlich geändert. Bitte das Update erneut hochladen.', 'The installed app changed in the meantime. Please upload the update again.' ) );
+			n4s_apps_notice( 'error', n4s_t( 'Das installierte Modul wurde zwischenzeitlich geändert. Bitte das Update erneut hochladen.', 'The installed module changed in the meantime. Please upload the update again.' ) );
 			n4s_apps_back();
 		}
 		if ( $p['cmp']['warnings'] && empty( $_POST['ack'] ) ) {
@@ -349,7 +349,7 @@ add_action(
 			n4s_apps_back();
 		}
 		$v = $p['cmp']['new']['version'];
-		n4s_apps_notice( 'success', n4s_t( 'App aktualisiert: ', 'App updated: ' ) . $name . ( $v ? ' (' . $v . ')' : '' ) );
+		n4s_apps_notice( 'success', n4s_t( 'Modul aktualisiert: ', 'Module updated: ' ) . $name . ( $v ? ' (' . $v . ')' : '' ) );
 		n4s_apps_back();
 	}
 );
@@ -412,20 +412,20 @@ function n4s_apps_delete_dialog( $key, $name, $meta ) {
 	}
 	echo '<button type="button" class="button button-link-delete" data-n4s-dlg="' . esc_attr( $id ) . '" aria-haspopup="dialog">' . esc_html( n4s_t( 'Löschen', 'Delete' ) ) . '</button>';
 	echo '<dialog id="' . esc_attr( $id ) . '" style="border:1px solid #c3c4c7;border-radius:12px;padding:20px;max-width:480px;width:calc(100% - 32px);text-align:left;box-shadow:0 10px 40px rgba(0,0,0,.25)">';
-	echo '<h3 style="margin:0 0 8px">' . esc_html( n4s_t( 'App löschen: ', 'Delete app: ' ) . $name ) . '</h3>';
+	echo '<h3 style="margin:0 0 8px">' . esc_html( n4s_t( 'Modul löschen: ', 'Delete module: ' ) . $name ) . '</h3>';
 	if ( $names ) {
 		$shown = array_slice( $names, 0, 6 );
-		echo '<p style="margin:0 0 8px">' . esc_html( sprintf( n4s_t( 'Die App hat %d Einstellungen/Daten in der Datenbank (z. B. Kataloge, eigene Einträge, Design). Was soll gelöscht werden?', 'The app has %d settings/data entries in the database (e.g. catalogs, own entries, design). What should be deleted?' ), count( $names ) ) ) . '</p>';
+		echo '<p style="margin:0 0 8px">' . esc_html( sprintf( n4s_t( 'Das Modul hat %d Einstellungen/Daten in der Datenbank (z. B. Kataloge, eigene Einträge, Design). Was soll gelöscht werden?', 'The module has %d settings/data entries in the database (e.g. catalogs, own entries, design). What should be deleted?' ), count( $names ) ) ) . '</p>';
 		echo '<p class="description" style="margin:0 0 12px;word-break:break-all"><code>' . implode( '</code> <code>', array_map( 'esc_html', $shown ) ) . '</code>' . ( count( $names ) > 6 ? ' …' : '' ) . '</p>';
 	} else {
-		echo '<p style="margin:0 0 12px">' . esc_html( n4s_t( 'Die App wird gelöscht. Es wurden keine Einstellungen oder Daten der App in der Datenbank gefunden.', 'The app will be deleted. No settings or data of the app were found in the database.' ) ) . '</p>';
+		echo '<p style="margin:0 0 12px">' . esc_html( n4s_t( 'Das Modul wird gelöscht. Es wurden keine Einstellungen oder Daten des Moduls in der Datenbank gefunden.', 'The module will be deleted. No settings or data of the module were found in the database.' ) ) . '</p>';
 	}
 	n4s_apps_form_head( 'n4s_app_delete', false, 'display:block' );
 	echo '<input type="hidden" name="key" value="' . esc_attr( $key ) . '"><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">';
 	echo '<button type="button" class="button" data-n4s-dlg-close>' . esc_html( n4s_t( 'Abbrechen', 'Cancel' ) ) . '</button>';
-	echo '<button type="submit" class="button" name="n4s_data" value="0">' . esc_html( $names ? n4s_t( 'Nur App löschen (Daten behalten)', 'Delete app only (keep data)' ) : n4s_t( 'App löschen', 'Delete app' ) ) . '</button>';
+	echo '<button type="submit" class="button" name="n4s_data" value="0">' . esc_html( $names ? n4s_t( 'Nur Modul löschen (Daten behalten)', 'Delete module only (keep data)' ) : n4s_t( 'Modul löschen', 'Delete module' ) ) . '</button>';
 	if ( $names ) {
-		echo '<button type="submit" class="button button-primary" style="background:#b32d2e;border-color:#b32d2e" name="n4s_data" value="1">' . esc_html( n4s_t( 'App und alle Daten löschen', 'Delete app and all data' ) ) . '</button>';
+		echo '<button type="submit" class="button button-primary" style="background:#b32d2e;border-color:#b32d2e" name="n4s_data" value="1">' . esc_html( n4s_t( 'Modul und alle Daten löschen', 'Delete module and all data' ) ) . '</button>';
 	}
 	echo '</div></form></dialog>';
 }
@@ -442,12 +442,12 @@ add_action(
 
 		$list = (array) get_option( 'n4s_apps_disabled', array() );
 		if ( ! n4s_apps_replaced( $key ) && ! in_array( $key, $list, true ) ) {
-			n4s_apps_notice( 'error', n4s_t( 'Die App muss zuerst deaktiviert werden, bevor sie gelöscht werden kann.', 'The app must be deactivated before it can be deleted.' ) );
+			n4s_apps_notice( 'error', n4s_t( 'Das Modul muss zuerst deaktiviert werden, bevor es gelöscht werden kann.', 'The module must be deactivated before it can be deleted.' ) );
 			n4s_apps_back();
 		}
 		$path = ( 'bundled' === $src ? N4S_APPS_DIR . 'apps/' : N4S_APPS_USER_DIR ) . $file;
 		if ( ! file_exists( $path ) ) {
-			n4s_apps_notice( 'error', n4s_t( 'App-Datei nicht gefunden.', 'App file not found.' ) );
+			n4s_apps_notice( 'error', n4s_t( 'Modul-Datei nicht gefunden.', 'Module file not found.' ) );
 			n4s_apps_back();
 		}
 		$data = array();
@@ -462,7 +462,7 @@ add_action(
 			foreach ( $data as $o ) {
 				delete_option( $o );
 			}
-			n4s_apps_notice( 'success', n4s_t( 'App gelöscht: ', 'App deleted: ' ) . $file . ' – ' . sprintf( n4s_t( '%d Einstellungen/Daten entfernt.', '%d settings/data entries removed.' ), count( $data ) ) );
+			n4s_apps_notice( 'success', n4s_t( 'Modul gelöscht: ', 'Module deleted: ' ) . $file . ' – ' . sprintf( n4s_t( '%d Einstellungen/Daten entfernt.', '%d settings/data entries removed.' ), count( $data ) ) );
 			if ( 'user' === $src ) {
 				update_option( 'n4s_apps_disabled', array_values( array_diff( $list, array( $key ) ) ) );
 			}
@@ -470,9 +470,9 @@ add_action(
 		}
 		if ( 'user' === $src ) {
 			update_option( 'n4s_apps_disabled', array_values( array_diff( $list, array( $key ) ) ) );
-			n4s_apps_notice( 'success', n4s_t( 'App gelöscht: ', 'App deleted: ' ) . $file );
+			n4s_apps_notice( 'success', n4s_t( 'Modul gelöscht: ', 'Module deleted: ' ) . $file );
 		} else {
-			n4s_apps_notice( 'success', n4s_t( 'Mitgelieferte App gelöscht: ' . $file . '. Ein Plugin-Update bringt sie deaktiviert zurück.', 'Bundled app deleted: ' . $file . '. A plugin update restores it as deactivated.' ) );
+			n4s_apps_notice( 'success', n4s_t( 'Mitgeliefertes Modul gelöscht: ' . $file . '. Ein Plugin-Update bringt sie deaktiviert zurück.', 'Bundled module deleted: ' . $file . '. A plugin update restores it as deactivated.' ) );
 		}
 		n4s_apps_back();
 	}
@@ -490,10 +490,10 @@ add_action(
 		$list = (array) get_option( 'n4s_apps_disabled', array() );
 		if ( in_array( $key, $list, true ) ) {
 			$list = array_diff( $list, array( $key ) );
-			n4s_apps_notice( 'success', n4s_t( 'App aktiviert: ', 'App activated: ' ) . $file );
+			n4s_apps_notice( 'success', n4s_t( 'Modul aktiviert: ', 'Module activated: ' ) . $file );
 		} else {
 			$list[] = $key;
-			n4s_apps_notice( 'success', n4s_t( 'App deaktiviert: ', 'App deactivated: ' ) . $file );
+			n4s_apps_notice( 'success', n4s_t( 'Modul deaktiviert: ', 'Module deactivated: ' ) . $file );
 		}
 		update_option( 'n4s_apps_disabled', array_values( array_unique( $list ) ) );
 		n4s_apps_back();
@@ -515,7 +515,7 @@ add_action(
 		foreach ( $keys as $k ) {
 			$cur[ $k ] = empty( $_POST[ $k ] ) ? 0 : 1; // phpcs:ignore WordPress.Security.NonceVerification
 		}
-		// Module der WP-Customize-Funktion ohne eigene Einstellungen (Schlüssel mod_<modul>).
+		// Theme-Funktionen von WP-Customize ohne eigene Einstellungen (Schlüssel mod_<modul>).
 		if ( isset( $_POST['n4s_keys'] ) && function_exists( 'n4s_theme_opt' ) && function_exists( 'n4s_theme_simple_mods' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$posted = array_map( 'sanitize_key', explode( ',', sanitize_text_field( wp_unslash( $_POST['n4s_keys'] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 			$raw    = get_option( 'n4s_theme', array() );
@@ -533,7 +533,7 @@ add_action(
 		$cur['mcp'] = isset( $cur['mcp'] ) ? (int) $cur['mcp'] : 0;
 		update_option( 'n4s_features', $cur );
 		$names = array(
-			'apps'         => n4s_t( 'Apps', 'Apps' ),
+			'apps'         => n4s_t( 'Module', 'Modules' ),
 			'security'     => n4s_t( 'Anmeldeschutz', 'Login protection' ),
 			'dup'          => n4s_t( 'Seite duplizieren', 'Duplicate page' ),
 			'mediareplace' => n4s_t( 'Mediendatei ersetzen', 'Replace media file' ),
@@ -599,7 +599,7 @@ add_action(
 		n4s_apps_verify( 'n4s_catalog_check' );
 		$back = ( isset( $_POST['back'] ) && 'n4s' === $_POST['back'] ) ? 'n4s' : 'n4s-apps'; // phpcs:ignore WordPress.Security -- feste Auswahl, Nonce geprüft.
 		if ( ! n4s_apps_update_sources() ) {
-			n4s_apps_notice( 'error', n4s_t( 'Keine App hat eine Update-Quelle (Dateikopf „Update URI:“).', 'No app has an update source ("Update URI:" in the file header).' ) );
+			n4s_apps_notice( 'error', n4s_t( 'Kein Modul hat eine Update-Quelle (Dateikopf „Update URI:“).', 'No module has an update source ("Update URI:" in the file header).' ) );
 			n4s_apps_back( false, $back );
 		}
 		$r = n4s_apps_updates( true );
@@ -607,7 +607,7 @@ add_action(
 			n4s_apps_notice( 'error', n4s_t( 'Update-Prüfung fehlgeschlagen: ', 'Update check failed: ' ) . implode( ' · ', $r['errors'] ) );
 		} else {
 			$n = count( n4s_apps_pending_updates( false, true ) );
-			n4s_apps_notice( 'success', $n ? sprintf( n4s_t( '%d App-Update(s) verfügbar.', '%d app update(s) available.' ), $n ) : n4s_t( 'Alle Apps mit Update-Quelle sind aktuell.', 'All apps with an update source are up to date.' ), false );
+			n4s_apps_notice( 'success', $n ? sprintf( n4s_t( '%d Modul-Update(s) verfügbar.', '%d module update(s) available.' ), $n ) : n4s_t( 'Alle Module mit Update-Quelle sind aktuell.', 'All modules with an update source are up to date.' ), false );
 		}
 		n4s_apps_back( false, $back );
 	}
@@ -652,7 +652,7 @@ add_action(
 			n4s_apps_back( false, 'n4s-apps' );
 		}
 		$r = n4s_apps_catalog_apply( $hit, 'new' );
-		n4s_apps_notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : n4s_t( 'App installiert: ', 'App installed: ' ) . $r['name'] . ' (' . $r['version'] . ')' );
+		n4s_apps_notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : n4s_t( 'Modul installiert: ', 'Module installed: ' ) . $r['name'] . ' (' . $r['version'] . ')' );
 		n4s_apps_back( false, 'n4s-apps' );
 	}
 );
@@ -673,7 +673,7 @@ add_action(
 			n4s_apps_back( false, $back );
 		}
 		$r = n4s_apps_catalog_apply( $pending[ $slug ], 'update' );
-		n4s_apps_notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : n4s_t( 'App aktualisiert: ', 'App updated: ' ) . $r['name'] . ' (' . $r['version'] . ')' );
+		n4s_apps_notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : n4s_t( 'Modul aktualisiert: ', 'Module updated: ' ) . $r['name'] . ' (' . $r['version'] . ')' );
 		n4s_apps_back( false, $back );
 	}
 );
@@ -703,7 +703,7 @@ add_action(
 		if ( $bad ) {
 			n4s_apps_notice( 'error', ( $done ? n4s_t( 'Aktualisiert: ', 'Updated: ' ) . implode( ', ', $done ) . ' · ' : '' ) . n4s_t( 'Fehlgeschlagen: ', 'Failed: ' ) . implode( ' · ', $bad ) );
 		} else {
-			n4s_apps_notice( 'success', sprintf( n4s_t( '%d Apps aktualisiert: ', '%d apps updated: ' ), count( $done ) ) . implode( ', ', $done ) );
+			n4s_apps_notice( 'success', sprintf( n4s_t( '%d Module aktualisiert: ', '%d modules updated: ' ), count( $done ) ) . implode( ', ', $done ) );
 		}
 		n4s_apps_back( false, $back );
 	}
@@ -750,7 +750,7 @@ add_action(
 		} elseif ( version_compare( $r['version'], N4S_APPS_VERSION, '>' ) ) {
 			n4s_apps_notice( 'success', n4s_t( 'Neue Version ' . $r['version'] . ' verfügbar. Aktualisieren unter Plugins oder Dashboard → Aktualisierungen.', 'New version ' . $r['version'] . ' available. Update under Plugins or Dashboard → Updates.' ), false );
 		} else {
-			n4s_apps_notice( 'success', n4s_t( 'n4s Apps ist aktuell (' . N4S_APPS_VERSION . ').', 'n4s Apps is up to date (' . N4S_APPS_VERSION . ').' ), false );
+			n4s_apps_notice( 'success', n4s_t( 'n4s Module ist aktuell (' . N4S_APPS_VERSION . ').', 'n4s Modules is up to date (' . N4S_APPS_VERSION . ').' ), false );
 		}
 		n4s_apps_back( false, 'n4s' );
 	}
@@ -797,7 +797,7 @@ function n4s_apps_render_review( $p ) {
 	echo '<table class="widefat striped" style="max-width:640px"><thead><tr><th></th><th>' . esc_html( n4s_t( 'Installiert', 'Installed' ) ) . '</th><th>' . esc_html( n4s_t( 'Update', 'Update' ) ) . '</th></tr></thead><tbody>';
 	$rows = array(
 		array( n4s_t( 'Datei', 'File' ), $p['name'], $p['upload'] ),
-		array( n4s_t( 'App-Name (Slug)', 'App slug' ), implode( ', ', $old['slugs'] ), implode( ', ', $new['slugs'] ) ),
+		array( n4s_t( 'Modulname (Slug)', 'Module slug' ), implode( ', ', $old['slugs'] ), implode( ', ', $new['slugs'] ) ),
 		array( n4s_t( 'Anzeigename', 'Display name' ), $dash( $old['name'] ), $dash( $new['name'] ) ),
 		array( n4s_t( 'Version', 'Version' ), $dash( $old['version'] ), $dash( $new['version'] ) ),
 	);
@@ -888,12 +888,12 @@ function n4s_apps_shell( $tab ) {
 		$tab = 'overview';
 	}
 	if ( ! $admin && ! in_array( $tab, array( 'apps', 'overview' ), true ) ) {
-		echo '<div class="notice notice-info inline"><p>' . esc_html( n4s_t( 'Du kannst hier alles einsehen. Ändern können nur Administratoren; die App-Verwaltung im Tab Apps steht auch Redakteuren offen.', 'You can view everything here. Only administrators can change it; the app management in the Apps tab is also open to editors.' ) ) . '</p></div>';
+		echo '<div class="notice notice-info inline"><p>' . esc_html( n4s_t( 'Du kannst hier alles einsehen. Ändern können nur Administratoren; die Modulverwaltung im Tab Module steht auch Redakteuren offen.', 'You can view everything here. Only administrators can change it; the module management in the Modules tab is also open to editors.' ) ) . '</p></div>';
 	}
 	if ( 'overview' !== $tab ) { // Titel und Untertitel einheitlich; die erste Überschrift des Tab-Inhalts entfällt dann
 		$leads = array(
-			'features' => n4s_t( 'Bereiche von n4s Apps einzeln ein- und ausschalten', 'Switch the areas of n4s Apps on and off' ),
-			'apps'     => n4s_t( 'Mitgelieferte und eigene Apps', 'Bundled and custom apps' ),
+			'features' => n4s_t( 'Bereiche von n4s Module einzeln ein- und ausschalten', 'Switch the areas of n4s Modules on and off' ),
+			'apps'     => n4s_t( 'Mitgelieferte und eigene Module', 'Bundled and custom modules' ),
 			'security' => n4s_t( 'Anmeldeschutz und Härtung', 'Login protection and hardening' ),
 			'snippets' => n4s_t( 'Shortcodes für Anmeldung, Links und Buttons', 'Shortcodes for login, links and buttons' ),
 			'maintenance' => n4s_t( 'Wartungsmodus mit Wartungsseiten, Zeitplan und Freigabelinks', 'Maintenance mode with maintenance pages, schedule and access links' ),
@@ -941,7 +941,7 @@ function n4s_apps_shell( $tab ) {
 
 /**
  * Schalter speichern sofort (Tab Funktionen und Tab Customize): Antwort auf die Änderung eines Schalters.
- * kind = feature (Funktion) oder module (Modul von WP-Customize), key, on = 0 oder 1. Antwort als JSON.
+ * kind = feature (Funktion) oder module (Theme-Funktion von WP-Customize), key, on = 0 oder 1. Antwort als JSON.
  */
 add_action(
 	'wp_ajax_n4s_toggle',
@@ -981,7 +981,7 @@ add_action(
 			n4s_theme_opt( true );
 			if ( $was !== (bool) $on ) {
 				$mods = n4s_theme_mods();
-				n4s_apps_activity( ( $on ? n4s_t( 'Customize-Modul eingeschaltet: ', 'Customize module switched on: ' ) : n4s_t( 'Customize-Modul ausgeschaltet: ', 'Customize module switched off: ' ) ) . ( isset( $mods[ $key ] ) ? $mods[ $key ][0] : $key ) );
+				n4s_apps_activity( ( $on ? n4s_t( 'Theme-Funktion eingeschaltet: ', 'Theme feature switched on: ' ) : n4s_t( 'Theme-Funktion ausgeschaltet: ', 'Theme feature switched off: ' ) ) . ( isset( $mods[ $key ] ) ? $mods[ $key ][0] : $key ) );
 			}
 			wp_send_json_success();
 		}
@@ -1071,7 +1071,7 @@ function n4s_apps_feature_rows() {
 	return array(
 		'maintenance' => array(
 			n4s_t( 'Wartungsmodus', 'Maintenance mode' ),
-			n4s_t( 'Neuer Tab „Wartung“: Schalter in der Admin-Leiste, eigene Wartungsseiten (Wartung, Update läuft, Bald verfügbar) im Seitenbaukasten, Zeitplan ab/bis mit Höchstdauer, Vorankündigung und Countdown, Ausnahmen (Rollen, IP, URL, App-Schnittstellen), Freigabelinks für Kunden sowie Mail und Eintrag in den Aktivitäten bei Start, Ende und Auto-Ende. Ausgeschaltet: keine Wirkung; Einstellungen bleiben gespeichert.', 'New tab "Maintenance": switch in the admin bar, own maintenance pages (maintenance, update in progress, coming soon) in the page builder, schedule from/until with maximum duration, advance notice and countdown, exceptions (roles, IP, URL, app interfaces), access links for customers, plus e-mail and activity entry on start, end and automatic end. Switched off: no effect; settings stay saved.' ),
+			n4s_t( 'Neuer Tab „Wartung“: Schalter in der Admin-Leiste, eigene Wartungsseiten (Wartung, Update läuft, Bald verfügbar) im Seitenbaukasten, Zeitplan ab/bis mit Höchstdauer, Vorankündigung und Countdown, Ausnahmen (Rollen, IP, URL, Modul-Schnittstellen), Freigabelinks für Kunden sowie Mail und Eintrag in den Aktivitäten bei Start, Ende und Auto-Ende. Ausgeschaltet: keine Wirkung; Einstellungen bleiben gespeichert.', 'New tab "Maintenance": switch in the admin bar, own maintenance pages (maintenance, update in progress, coming soon) in the page builder, schedule from/until with maximum duration, advance notice and countdown, exceptions (roles, IP, URL, module interfaces), access links for customers, plus e-mail and activity entry on start, end and automatic end. Switched off: no effect; settings stay saved.' ),
 		),
 		'snippets' => array(
 			'Snippets',
@@ -1082,8 +1082,8 @@ function n4s_apps_feature_rows() {
 			n4s_t( 'Neuer Tab „Backup“: Datenbank und Dateien (Plugins, Themes, Uploads, weitere Dateien) sichern, auch zeitgesteuert (alle 2 Stunden bis monatlich, Dateien und Datenbank getrennt), Aufbewahrung nach Anzahl und Alter, Speicherziele (FTP/FTPS, WebDAV, S3-kompatibel, E-Mail), Verschlüsselung der Datenbank, Sicherung vor Updates, Bericht per E-Mail sowie Wiederherstellung einzelner Teile mit Anpassung der Adressen (Umzug), Import, Download und Prüfsummen. Ausgeschaltet: Tab und Zeitpläne ruhen; vorhandene Sicherungen bleiben im Ordner.', 'New tab "Backup": back up the database and files (plugins, themes, uploads, other files), also on a schedule (every 2 hours to monthly, files and database separately), retention by count and age, storage targets (FTP/FTPS, WebDAV, S3-compatible, e-mail), database encryption, backup before updates, e-mail report, and restore of single parts with address adjustment (migration), import, download and checksums. Switched off: the tab and schedules rest; existing backups stay in the folder.' ),
 		),
 		'apps'     => array(
-			'Apps',
-			n4s_t( 'Eigene PHP-Apps verwalten und per Shortcode [n4s_app] einbinden. Ausgeschaltet: Tab und Menü verschwinden, keine App wird geladen und die Shortcodes bleiben leer.', 'Manage custom PHP apps and embed them with the [n4s_app] shortcode. Switched off: tab and menu disappear, no app is loaded and the shortcodes stay empty.' ),
+			n4s_t( 'Module', 'Modules' ),
+			n4s_t( 'Eigene PHP-Module verwalten und per Shortcode [n4s_app] einbinden. Ausgeschaltet: Tab und Menü verschwinden, kein Modul wird geladen und die Shortcodes bleiben leer.', 'Manage custom PHP modules and embed them with the [n4s_app] shortcode. Switched off: tab and menu disappear, no module is loaded and the shortcodes stay empty.' ),
 		),
 		'security' => array(
 			n4s_t( 'Sicherheit', 'Security' ),
@@ -1111,7 +1111,7 @@ function n4s_apps_feature_rows() {
 		),
 		'barmenu'      => array(
 			n4s_t( 'n4s Admin-Dropdown', 'n4s admin dropdown' ),
-			n4s_t( 'Eintrag „n4s“ mit Untermenü (Übersicht, Funktionen, Apps, Sicherheit, Snippets, Customize) im Dropdown des Seitennamens in der Admin-Leiste oben, im Admin-Bereich und auf der Website. Ausgeschaltet: der Eintrag verschwindet; das „Dashboard Dropdown Menü“ der WP-Customize bleibt davon unberührt.', 'Entry "n4s" with sub-menu (overview, features, apps, security, snippets, theme) in the site name dropdown of the admin bar at the top, in the admin area and on the website. Switched off: the entry disappears; the "Dashboard dropdown menu" of WP-Customize is not affected.' ),
+			n4s_t( 'Eintrag „n4s“ mit Untermenü (Übersicht, Funktionen, Module, Sicherheit, Snippets, Customize) im Dropdown des Seitennamens in der Admin-Leiste oben, im Admin-Bereich und auf der Website. Ausgeschaltet: der Eintrag verschwindet; das „Dashboard Dropdown Menü“ der WP-Customize bleibt davon unberührt.', 'Entry "n4s" with sub-menu (overview, features, modules, security, snippets, theme) in the site name dropdown of the admin bar at the top, in the admin area and on the website. Switched off: the entry disappears; the "Dashboard dropdown menu" of WP-Customize is not affected.' ),
 		),
 		'theme'        => array(
 			'WP-Customize',
@@ -1119,7 +1119,7 @@ function n4s_apps_feature_rows() {
 		),
 		'mcp'          => array(
 			n4s_t( 'KI-Anbindung (Royal MCP)', 'AI connection (Royal MCP)' ),
-			n4s_t( 'Neuer Tab „KI“: eigene Werkzeuge von n4s Apps für KI-Assistenten über das Plugin Royal MCP (Status, Theme, Snippets, Sicherheit lesen; Änderungen nur nach Freigabe im Tab, standardmäßig aus). Royal MCP wird separat installiert und eingerichtet.', 'New tab "AI": n4s Apps tools for AI assistants via the Royal MCP plugin (read status, theme, snippets, security; changes only after approval in the tab, off by default). Royal MCP is installed and set up separately.' ),
+			n4s_t( 'Neuer Tab „KI“: eigene Werkzeuge von n4s Module für KI-Assistenten über das Plugin Royal MCP (Status, Theme, Snippets, Sicherheit lesen; Änderungen nur nach Freigabe im Tab, standardmäßig aus). Royal MCP wird separat installiert und eingerichtet.', 'New tab "AI": n4s Modules tools for AI assistants via the Royal MCP plugin (read status, theme, snippets, security; changes only after approval in the tab, off by default). Royal MCP is installed and set up separately.' ),
 		),
 		'admincolor'   => array(
 			n4s_t( 'Dashboard-Farben', 'Dashboard colors' ),
@@ -1142,7 +1142,7 @@ function n4s_apps_features_form( $keys, $back ) {
 	echo '<input type="hidden" name="n4s_keys" value="' . esc_attr( implode( ',', $keys ) ) . '"><input type="hidden" name="n4s_back" value="' . esc_attr( $back ) . '">';
 	echo '<div class="n4s-card">';
 	foreach ( $keys as $k ) {
-		if ( 0 === strpos( $k, 'mod_' ) && function_exists( 'n4s_theme_mods' ) ) { // Modul der WP-Customize-Funktion
+		if ( 0 === strpos( $k, 'mod_' ) && function_exists( 'n4s_theme_mods' ) ) { // Theme-Funktion von WP-Customize
 			$m = n4s_theme_mods();
 			$m = isset( $m[ substr( $k, 4 ) ] ) ? $m[ substr( $k, 4 ) ] : null;
 			if ( $m ) {
@@ -1202,9 +1202,9 @@ function n4s_apps_catalog_card( $can, $sigok ) {
 	$list = get_transient( 'n4s_apps_cat_' . get_current_user_id() );
 	if ( is_array( $list ) ) {
 		$have = n4s_apps_installed_slugs();
-		echo '<table class="widefat striped" style="margin-top:8px"><thead><tr><th>' . esc_html( n4s_t( 'App', 'App' ) ) . '</th><th>' . esc_html( n4s_t( 'Version', 'Version' ) ) . '</th><th>' . esc_html( n4s_t( 'Zugang', 'Access' ) ) . '</th><th>' . esc_html( n4s_t( 'Beschreibung', 'Description' ) ) . '</th><th></th></tr></thead><tbody>';
+		echo '<table class="widefat striped" style="margin-top:8px"><thead><tr><th>' . esc_html( n4s_t( 'Modul', 'Module' ) ) . '</th><th>' . esc_html( n4s_t( 'Version', 'Version' ) ) . '</th><th>' . esc_html( n4s_t( 'Zugang', 'Access' ) ) . '</th><th>' . esc_html( n4s_t( 'Beschreibung', 'Description' ) ) . '</th><th></th></tr></thead><tbody>';
 		if ( ! $list ) {
-			echo '<tr><td colspan="5">' . esc_html( n4s_t( 'Der Katalog enthält keine Apps (für diesen Zugang).', 'The catalog contains no apps (for this access).' ) ) . '</td></tr>';
+			echo '<tr><td colspan="5">' . esc_html( n4s_t( 'Der Katalog enthält keine Module (für diesen Zugang).', 'The catalog contains no modules (for this access).' ) ) . '</td></tr>';
 		}
 		foreach ( $list as $e ) {
 			echo '<tr><td><strong>' . esc_html( $e['name'] ) . '</strong><br><code>' . esc_html( $e['slug'] ) . '</code></td><td>' . esc_html( $e['version'] ) . '</td><td>' . esc_html( 'private' === $e['access'] ? n4s_t( 'privat', 'private' ) : n4s_t( 'öffentlich', 'public' ) ) . '</td><td>' . esc_html( $e['description'] . ( $e['license'] ? ' (' . $e['license'] . ')' : '' ) ) . '</td><td>';
@@ -1227,15 +1227,15 @@ function n4s_apps_access_card( $can, $sigok ) {
 	$has = ! empty( $cur['key'] );
 	echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Zugang und Sicherheit', 'Access and security' ) ) . '</h3>';
 	echo '<p>' . esc_html( n4s_t(
-		'Apps mit dem Dateikopf „Update URI:“ werden stündlich beim Katalog auf neue Versionen geprüft (nur Name und Version der App werden gesendet). Der Katalog wird nur auf Klick geladen. Dateien werden nur installiert, wenn ihre Signatur stimmt.',
-		'Apps with the file header "Update URI:" are checked against the catalog for new versions every hour (only app name and version are sent). The catalog is only loaded on click. Files are only installed if their signature is valid.'
+		'Module mit dem Dateikopf „Update URI:“ werden stündlich beim Katalog auf neue Versionen geprüft (nur Name und Version des Moduls werden gesendet). Der Katalog wird nur auf Klick geladen. Dateien werden nur installiert, wenn ihre Signatur stimmt.',
+		'Modules with the file header "Update URI:" are checked against the catalog for new versions every hour (only module name and version are sent). The catalog is only loaded on click. Files are only installed if their signature is valid.'
 	) ) . '</p>';
 	if ( ! $sigok ) {
 		echo '<div class="notice notice-warning inline"><p>' . esc_html( n4s_t( 'Es ist kein Signaturschlüssel hinterlegt (includes/trust.php). Updates und Installationen aus dem Katalog sind deaktiviert.', 'No signing key is configured (includes/trust.php). Updates and installations from the catalog are disabled.' ) ) . '</p></div>';
 	}
 	if ( current_user_can( 'manage_options' ) ) {
 		n4s_apps_form_head( 'n4s_catalog_save', false, 'display:block;margin-bottom:8px' );
-		echo '<p><label>' . esc_html( n4s_t( 'Zugangsschlüssel (für private Apps): ', 'Access key (for private apps): ' ) ) . '<input type="password" name="key" autocomplete="off" class="regular-text" placeholder="' . esc_attr( $has ? n4s_t( 'gespeichert, leer lassen zum Behalten', 'saved, leave empty to keep' ) : '' ) . '"></label> ';
+		echo '<p><label>' . esc_html( n4s_t( 'Zugangsschlüssel (für private Module): ', 'Access key (for private modules): ' ) ) . '<input type="password" name="key" autocomplete="off" class="regular-text" placeholder="' . esc_attr( $has ? n4s_t( 'gespeichert, leer lassen zum Behalten', 'saved, leave empty to keep' ) : '' ) . '"></label> ';
 		if ( $has ) {
 			echo '<label><input type="checkbox" name="key_clear" value="1"> ' . esc_html( n4s_t( 'Schlüssel entfernen', 'Remove key' ) ) . '</label> ';
 		}
@@ -1263,7 +1263,7 @@ function n4s_apps_tab_apps() {
 	}
 
 	/* Liste */
-	echo '<h2>' . esc_html( n4s_t( 'Apps', 'Apps' ) ) . '</h2>';
+	echo '<h2>' . esc_html( n4s_t( 'Module', 'Modules' ) ) . '</h2>';
 	n4s_apps_refresh_updates(); // bei jedem Aufruf prüfen (höchstens einmal je Minute)
 	if ( $can && n4s_apps_update_sources() ) {
 		$chk = n4s_apps_updates( false, true );
@@ -1274,13 +1274,13 @@ function n4s_apps_tab_apps() {
 	}
 	$all_pending = n4s_apps_update_sources() ? n4s_apps_pending_updates( false, true ) : array();
 	if ( $all_pending && $cat ) {
-		echo '<div style="margin:0 0 10px;padding:8px 12px;background:#f0fbff;border-left:3px solid #00ccff;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><strong>' . esc_html( sprintf( n4s_t( '%d App-Update(s) verfügbar', '%d app update(s) available' ), count( $all_pending ) ) ) . '</strong>';
-		n4s_apps_post_form( 'n4s_app_catalog_update_all', array(), n4s_t( 'Alle aktualisieren', 'Update all' ), 'button button-primary', n4s_t( 'Alle verfügbaren App-Updates jetzt installieren?', 'Install all available app updates now?' ), ! n4s_apps_trusted_keys(), n4s_apps_trusted_keys() ? '' : n4s_t( 'Kein Signaturschlüssel hinterlegt.', 'No signing key configured.' ) );
+		echo '<div style="margin:0 0 10px;padding:8px 12px;background:#f0fbff;border-left:3px solid #00ccff;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><strong>' . esc_html( sprintf( n4s_t( '%d Modul-Update(s) verfügbar', '%d module update(s) available' ), count( $all_pending ) ) ) . '</strong>';
+		n4s_apps_post_form( 'n4s_app_catalog_update_all', array(), n4s_t( 'Alle aktualisieren', 'Update all' ), 'button button-primary', n4s_t( 'Alle verfügbaren Modul-Updates jetzt installieren?', 'Install all available module updates now?' ), ! n4s_apps_trusted_keys(), n4s_apps_trusted_keys() ? '' : n4s_t( 'Kein Signaturschlüssel hinterlegt.', 'No signing key configured.' ) );
 		echo '</div>';
 	}
 	echo '<table class="widefat n4s-apptbl"><thead><tr>';
 	foreach ( array(
-		n4s_t( 'App', 'App' ), 'Shortcode', n4s_t( 'Version', 'Version' ), n4s_t( 'Quelle', 'Source' ),
+		n4s_t( 'Modul', 'Module' ), 'Shortcode', n4s_t( 'Version', 'Version' ), n4s_t( 'Quelle', 'Source' ),
 		n4s_t( 'Zugriff', 'Access' ), n4s_t( 'Geändert', 'Modified' ), n4s_t( 'Aktiv', 'Active' ), n4s_t( 'Auto-Update / Löschen', 'Auto update / Delete' ),
 	) as $h ) {
 		echo '<th>' . esc_html( $h ) . '</th>';
@@ -1292,7 +1292,7 @@ function n4s_apps_tab_apps() {
 	$auto    = (array) get_option( 'n4s_apps_autoupdate', array() );
 	$sigok   = (bool) n4s_apps_trusted_keys();
 	if ( ! $files ) {
-		echo '<tr><td colspan="8">' . esc_html( n4s_t( 'Noch keine Apps vorhanden.', 'No apps yet.' ) ) . '</td></tr>';
+		echo '<tr><td colspan="8">' . esc_html( n4s_t( 'Noch keine Module vorhanden.', 'No modules yet.' ) ) . '</td></tr>';
 	}
 	foreach ( $files as $f ) {
 		$name  = basename( $f['file'] );
@@ -1370,24 +1370,24 @@ function n4s_apps_tab_apps() {
 	if ( $cat && n4s_apps_update_sources() ) { // Abgleich mit dem Katalog direkt unter der Liste
 		echo '<p style="margin:12px 0 4px">';
 		n4s_apps_post_form( 'n4s_catalog_check', array(), n4s_t( 'Jetzt abgleichen', 'Sync now' ), 'button button-primary' );
-		echo ' <span class="description">' . esc_html( n4s_t( 'Prüft sofort, ob für die Apps neue Versionen im Katalog liegen.', 'Checks right away whether the catalog has new versions of the apps.' ) ) . '</span></p>';
+		echo ' <span class="description">' . esc_html( n4s_t( 'Prüft sofort, ob für die Module neue Versionen im Katalog liegen.', 'Checks right away whether the catalog has new versions of the modules.' ) ) . '</span></p>';
 	}
 
 	/* Reihenfolge: App-Katalog, Neue App hinzufügen, ganz unten Zugang und Sicherheit */
-	echo '<h2>' . esc_html( n4s_t( 'App-Katalog', 'App catalog' ) ) . '</h2>';
+	echo '<h2>' . esc_html( n4s_t( 'Modul-Katalog', 'Module catalog' ) ) . '</h2>';
 	n4s_apps_catalog_card( $cat, $sigok );
 	if ( $can ) {
-		echo '<div class="n4s-card" style="margin-top:14px"><h3>' . esc_html( n4s_t( 'Neue App hinzufügen', 'Add new app' ) ) . '</h3>';
+		echo '<div class="n4s-card" style="margin-top:14px"><h3>' . esc_html( n4s_t( 'Neues Modul hinzufügen', 'Add new module' ) ) . '</h3>';
 		echo '<p>' . esc_html( n4s_t(
-			'PHP-Datei mit n4s_register_app(), defined( \'ABSPATH\' )-Schutz und optional Dateikopf „App Name:" / „Version:" hochladen. Der Code wird vor dem Speichern auf Syntaxfehler geprüft, aber nicht ausgeführt. Dateiname: Kleinbuchstaben, Ziffern, - und _. Ein bereits vergebener App-Name wird abgelehnt.',
-			'Upload a PHP file with n4s_register_app(), the defined( \'ABSPATH\' ) guard and optionally the header "App Name:" / "Version:". The code is syntax-checked but not executed. File name: lowercase letters, digits, - and _. An app name that is already in use is rejected.'
+			'PHP-Datei mit n4s_register_app(), defined( \'ABSPATH\' )-Schutz und optional Dateikopf „App Name:" / „Version:" hochladen. Der Code wird vor dem Speichern auf Syntaxfehler geprüft, aber nicht ausgeführt. Dateiname: Kleinbuchstaben, Ziffern, - und _. Ein bereits vergebener Modulname wird abgelehnt.',
+			'Upload a PHP file with n4s_register_app(), the defined( \'ABSPATH\' ) guard and optionally the header "App Name:" / "Version:". The code is syntax-checked but not executed. File name: lowercase letters, digits, - and _. A module name that is already in use is rejected.'
 		) ) . '</p>';
-		n4s_apps_upload_form( 'n4s_app_save', array( 'mode' => 'new' ), 'n4s_app_file', '.php', n4s_t( 'App hochladen', 'Upload app' ) );
+		n4s_apps_upload_form( 'n4s_app_save', array( 'mode' => 'new' ), 'n4s_app_file', '.php', n4s_t( 'Modul hochladen', 'Upload module' ) );
 		echo '</div>';
 	}
 	echo '<hr><p class="description">' . esc_html( n4s_t(
-		'Eigene Apps liegen in wp-content/n4s-apps-data/apps/ und überstehen Plugin-Updates. Eine App, die beim Laden einen schweren Fehler verursacht, wird automatisch deaktiviert. Löschen ist erst nach dem Deaktivieren möglich. Vor Änderungen ein Backup anlegen.',
-		'Custom apps live in wp-content/n4s-apps-data/apps/ and survive plugin updates. An app that causes a fatal error on load is deactivated automatically. Deleting is only possible after deactivating. Create a backup before making changes.'
+		'Eigene Module liegen in wp-content/n4s-apps-data/apps/ und überstehen Plugin-Updates. Ein Modul, das beim Laden einen schweren Fehler verursacht, wird automatisch deaktiviert. Löschen ist erst nach dem Deaktivieren möglich. Vor Änderungen ein Backup anlegen.',
+		'Custom modules live in wp-content/n4s-apps-data/apps/ and survive plugin updates. A module that causes a fatal error on load is deactivated automatically. Deleting is only possible after deactivating. Create a backup before making changes.'
 	) ) . '</p>';
 
 	n4s_apps_access_card( $cat, $sigok );

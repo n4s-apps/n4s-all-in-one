@@ -1,9 +1,11 @@
 ---
 name: "n4s-apps-plugin"
-description: "n4s Apps (WordPress-Plugin) bauen, ändern, ausliefern: App-Dateien, Plugin-ZIP, Versionierung, Update-Abgleich, DE/EN, Doku. Bei jeder Arbeit an n4s Apps oder neuen n4s-Apps nutzen."
+description: "n4s Module, früher n4s Apps (WordPress-Plugin) bauen, ändern, ausliefern: App-Dateien, Plugin-ZIP, Versionierung, Update-Abgleich, DE/EN, Doku. Bei jeder Arbeit an n4s Apps oder neuen n4s-Apps nutzen."
 ---
 
 # n4s Apps: Plugin und Apps bauen
+
+**Name (ab 2.74.0, 23.12.2026):** Sichtbar heißt das Plugin „n4s Module“ (englisch „n4s Modules“, Funktion `n4s_apps_brand()`), aus App wird in allen Texten für Benutzer Modul (module); die schaltbaren Teile von WP-Customize heißen „Theme-Funktionen“. Technische Namen bleiben: Ordner und ZIP `n4s-apps`, Präfix `n4s_apps_`, `n4s_register_app()`, Shortcode `[n4s_app]`, Filter, REST `n4s-apps/v1`, Dateikopf `App Name:`, KI-Werkzeuge (`n4s_list_apps`, `n4s_set_theme_modules`), GitHub-Organisation. Der Dateikopf `Plugin Name: n4s Apps` muss bleiben, solange Seiten mit Plugin bis 2.73.1 laufen: Diese lehnen beim Update ein ZIP mit anderem Namen ab (`build.sh` prüft das).
 
 Gilt für jede WordPress-Installation, auf der n4s Apps läuft (bisher netsensation.de und elco-systemloesungen.de, weitere folgen). Das Plugin und die Apps sind immer dieselben, nichts seitenspezifisch hart codieren. Seitenspezifisches steht in der Umgebungs-Datei des jeweiligen Projekts. Firmen- und fremde Seiten nur auf ausdrückliche Anweisung ändern, Neues als Entwurf. Marke und Link: n4s, https://n4s.one.
 

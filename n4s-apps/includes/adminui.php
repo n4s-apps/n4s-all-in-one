@@ -102,7 +102,7 @@ function n4s_apps_ui_update_dialog() {
 		return;
 	}
 	$ok = (bool) n4s_apps_trusted_keys();
-	echo '<dialog id="n4s-upd-dlg" class="n4s-dlg"><h3 style="margin:0 0 4px">' . esc_html( n4s_t( 'App-Updates', 'App updates' ) ) . '</h3>';
+	echo '<dialog id="n4s-upd-dlg" class="n4s-dlg"><h3 style="margin:0 0 4px">' . esc_html( n4s_t( 'Modul-Updates', 'Module updates' ) ) . '</h3>';
 	echo '<p class="description" style="margin:0 0 10px">' . esc_html( sprintf( n4s_t( '%d Update(s) verfügbar.', '%d update(s) available.' ), count( $pend ) ) ) . '</p>';
 	if ( ! $ok ) {
 		echo '<p style="color:#b32d2e;margin:0 0 10px">' . esc_html( n4s_t( 'Kein vertrauenswürdiger Schlüssel hinterlegt: Updates sind nicht möglich.', 'No trusted key stored: updates are not possible.' ) ) . '</p>';
@@ -133,11 +133,11 @@ function n4s_apps_ui_dialog_script() {
 /** Dialog der Übersicht für das Plugin selbst: Update über WordPress (GitHub) oder Prüfung auf neue Version. */
 function n4s_apps_ui_plugin_dialog( $newer ) {
 	$base = plugin_basename( N4S_APPS_FILE );
-	echo '<dialog id="n4s-plg-dlg" class="n4s-dlg"><h3 style="margin:0 0 4px">n4s Apps</h3>';
+	echo '<dialog id="n4s-plg-dlg" class="n4s-dlg"><h3 style="margin:0 0 4px">' . esc_html( n4s_apps_brand() ) . '</h3>';
 	echo '<p class="description" style="margin:0 0 10px">' . esc_html( n4s_t( 'Installierte Version: ', 'Installed version: ' ) . N4S_APPS_VERSION ) . '</p>';
 	if ( $newer ) {
 		echo '<div class="n4s-set"><div><b>' . esc_html( n4s_t( 'Neue Version verfügbar', 'New version available' ) ) . '</b><small>' . esc_html( N4S_APPS_VERSION . ' → ' . $newer ) . '</small></div></div>';
-		echo '<p class="description" style="margin:10px 0 0">' . esc_html( n4s_t( 'Das Update wird von WordPress installiert (Quelle: GitHub). Das ZIP wird vorher geprüft, das Plugin bleibt aktiv, eigene Apps bleiben erhalten.', 'WordPress installs the update (source: GitHub). The ZIP is checked first, the plugin stays active and your own apps are kept.' ) ) . '</p>';
+		echo '<p class="description" style="margin:10px 0 0">' . esc_html( n4s_t( 'Das Update wird von WordPress installiert (Quelle: GitHub). Das ZIP wird vorher geprüft, das Plugin bleibt aktiv, eigene Module bleiben erhalten.', 'WordPress installs the update (source: GitHub). The ZIP is checked first, the plugin stays active and your own modules are kept.' ) ) . '</p>';
 		echo '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><a class="button button-primary" href="' . esc_url( wp_nonce_url( self_admin_url( 'update.php?action=upgrade-plugin&n4s_ret=1&plugin=' . rawurlencode( $base ) ), 'upgrade-plugin_' . $base ) ) . '">' . esc_html( n4s_t( 'Jetzt aktualisieren', 'Update now' ) ) . '</a><button type="button" class="button" data-n4s-dlg-close>' . esc_html( n4s_t( 'Abbrechen', 'Cancel' ) ) . '</button></div></dialog>';
 		return;
 	}
@@ -152,7 +152,7 @@ function n4s_apps_tab_overview() {
 	foreach ( $keys as $k ) {
 		$active += empty( $f[ $k ] ) ? 0 : 1;
 	}
-	// Customize-Funktionen: die Funktionen ohne eigene Einstellungen (Tab Customize) und die Module der WP-Customize-Funktion.
+	// Customize-Funktionen: die Funktionen ohne eigene Einstellungen (Tab Customize) und die Theme-Funktionen von WP-Customize.
 	$ckeys   = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess' );
 	$cmods   = array( 'menus', 'items', 'loginout', 'adminbar', 'widget', 'above', 'abovefooter', 'page', 'schemes' );
 	$cactive = 0;
@@ -194,7 +194,7 @@ function n4s_apps_tab_overview() {
 	$self   = plugin_basename( N4S_APPS_FILE );
 	$newer  = ( $pu && isset( $pu->response[ $self ] ) ) ? $pu->response[ $self ]->new_version : '';
 
-	echo '<h2>' . esc_html( n4s_t( 'Übersicht', 'Overview' ) ) . '</h2><p class="n4s-lead">' . esc_html( n4s_t( 'Zustand von n4s Apps auf einen Blick', 'State of n4s Apps at a glance' ) ) . '</p>';
+	echo '<h2>' . esc_html( n4s_t( 'Übersicht', 'Overview' ) ) . '</h2><p class="n4s-lead">' . esc_html( n4s_t( 'Zustand von n4s Module auf einen Blick', 'State of n4s Modules at a glance' ) ) . '</p>';
 	$pg = function ( $page ) {
 		return admin_url( 'admin.php?page=' . $page );
 	};
@@ -211,16 +211,16 @@ function n4s_apps_tab_overview() {
 	}
 	echo n4s_apps_ui_stat( $active . ' / ' . count( $keys ), n4s_t( 'Funktionen aktiv', 'Features active' ), 'ok', $pg( 'n4s-features' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo n4s_apps_ui_stat( $cactive . ' / ' . $ctotal, n4s_t( 'Customize-Funktionen aktiv', 'Customize features active' ), 'ok', $pg( 'n4s-theme' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
-	echo n4s_apps_ui_stat( $apps_on . ' / ' . $apps, n4s_t( 'Apps aktiv', 'Apps active' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo n4s_apps_ui_stat( $apps_on . ' / ' . $apps, n4s_t( 'Module aktiv', 'Modules active' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	if ( $upd ) {
-		echo '<button type="button" class="n4s-stat warn" data-n4s-dlg="n4s-upd-dlg" aria-haspopup="dialog"><b>' . esc_html( (string) $upd ) . '</b><span>' . esc_html( n4s_t( 'App-Updates', 'App updates' ) ) . '</span></button>';
+		echo '<button type="button" class="n4s-stat warn" data-n4s-dlg="n4s-upd-dlg" aria-haspopup="dialog"><b>' . esc_html( (string) $upd ) . '</b><span>' . esc_html( n4s_t( 'Modul-Updates', 'Module updates' ) ) . '</span></button>';
 		n4s_apps_ui_update_dialog();
 	} else {
 		if ( ! empty( $f['apps'] ) && function_exists( 'n4s_apps_can_catalog' ) && n4s_apps_can_catalog() && function_exists( 'n4s_apps_update_sources' ) && n4s_apps_update_sources() ) {
 			n4s_apps_form_head( 'n4s_catalog_check', false, 'display:contents' ); // Klick = Abgleich mit dem Katalog.
-			echo '<input type="hidden" name="back" value="n4s"><button type="submit" class="n4s-stat" title="' . esc_attr( n4s_t( 'Klicken, um jetzt abzugleichen', 'Click to sync now' ) ) . '"><b>0</b><span>' . esc_html( n4s_t( 'App-Updates', 'App updates' ) ) . '</span></button></form>';
+			echo '<input type="hidden" name="back" value="n4s"><button type="submit" class="n4s-stat" title="' . esc_attr( n4s_t( 'Klicken, um jetzt abzugleichen', 'Click to sync now' ) ) . '"><b>0</b><span>' . esc_html( n4s_t( 'Modul-Updates', 'Module updates' ) ) . '</span></button></form>';
 		} else {
-			echo n4s_apps_ui_stat( '0', n4s_t( 'App-Updates', 'App updates' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+			echo n4s_apps_ui_stat( '0', n4s_t( 'Modul-Updates', 'Module updates' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 	}
 	echo n4s_apps_ui_stat( ! empty( $f['security'] ) ? (string) $locks : '–', n4s_t( 'Aktive Sperren', 'Active locks' ), $locks ? 'warn' : '', $pg( ! empty( $f['security'] ) ? 'n4s-security' : 'n4s-features' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
@@ -234,7 +234,7 @@ function n4s_apps_tab_overview() {
 		echo n4s_apps_ui_failchart( n4s_sec_state(), $fails ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped.
 	}
 	// Eine Zeile je Funktion des Tabs Funktionen (so viele wie in der Kachel „Funktionen aktiv“), danach die weiteren Customize-Funktionen.
-	echo n4s_apps_ui_status( ! empty( $f['apps'] ), 'Apps', ! empty( $f['apps'] ) ? sprintf( n4s_t( '%1$d von %2$d Apps aktiv', '%1$d of %2$d apps active' ), $apps_on, $apps ) : $off, ! empty( $f['apps'] ) ? 'n4s-apps' : 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo n4s_apps_ui_status( ! empty( $f['apps'] ), n4s_t( 'Module', 'Modules' ), ! empty( $f['apps'] ) ? sprintf( n4s_t( '%1$d von %2$d Modulen aktiv', '%1$d of %2$d modules active' ), $apps_on, $apps ) : $off, ! empty( $f['apps'] ) ? 'n4s-apps' : 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo n4s_apps_ui_status( ! empty( $f['security'] ), n4s_t( 'Anmeldeschutz', 'Login protection' ), ! empty( $f['security'] ) ? sprintf( n4s_t( '%d Fehlversuche in 24 Stunden', '%d failed attempts in 24 hours' ), $fails ) : $off, ! empty( $f['security'] ) ? 'n4s-security' : 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	$sn_on  = 0;
 	$sn_all = 0;
@@ -278,7 +278,7 @@ function n4s_apps_tab_overview() {
 	foreach ( $cmods as $k ) {
 		$mon += empty( $con[ $k ] ) ? 0 : 1;
 	}
-	echo n4s_apps_ui_status( ! empty( $f['theme'] ), 'WP-Customize', ! empty( $f['theme'] ) ? sprintf( n4s_t( '%1$d von %2$d Modulen an', '%1$d of %2$d modules on' ), $mon, count( $cmods ) ) : $off, ! empty( $f['theme'] ) ? 'n4s-theme' : 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo n4s_apps_ui_status( ! empty( $f['theme'] ), 'WP-Customize', ! empty( $f['theme'] ) ? sprintf( n4s_t( '%1$d von %2$d Theme-Funktionen an', '%1$d of %2$d theme features on' ), $mon, count( $cmods ) ) : $off, ! empty( $f['theme'] ) ? 'n4s-theme' : 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo n4s_apps_ui_status( ! empty( $f['mcp'] ), n4s_t( 'KI-Anbindung', 'AI connection' ), ! empty( $f['mcp'] ) ? ( ! empty( $mcp['on'] ) ? n4s_t( 'Schreibzugriff erlaubt', 'Write access allowed' ) : n4s_t( 'Schreibzugriff aus', 'Write access off' ) ) : $off, ! empty( $f['mcp'] ) ? 'n4s-ki' : 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	$cf_on = 0;
 	foreach ( $ckeys as $k ) {

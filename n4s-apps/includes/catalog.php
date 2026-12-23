@@ -415,7 +415,7 @@ function n4s_apps_catalog_fetch( $e ) {
 	}
 	$meta = n4s_apps_meta( $code );
 	if ( $meta['slugs'] !== array( $e['slug'] ) || $meta['version'] !== $e['version'] ) {
-		return new WP_Error( 'n4s_catalog', n4s_t( 'App-Name oder Version in der Datei passen nicht zum Katalog-Eintrag.', 'App name or version in the file do not match the catalog entry.' ) );
+		return new WP_Error( 'n4s_catalog', n4s_t( 'Modulname oder Version in der Datei passen nicht zum Katalog-Eintrag.', 'Module name or version in the file do not match the catalog entry.' ) );
 	}
 	return $code;
 }
@@ -434,7 +434,7 @@ function n4s_apps_catalog_apply( $e, $mode ) {
 	$old  = '';
 	if ( 'update' === $mode ) {
 		if ( ! isset( $have[ $slug ] ) || 0 !== strpos( $have[ $slug ], 'user:' ) ) {
-			return new WP_Error( 'n4s_catalog', n4s_t( 'Die App ist nicht installiert.', 'The app is not installed.' ) );
+			return new WP_Error( 'n4s_catalog', n4s_t( 'Das Modul ist nicht installiert.', 'The module is not installed.' ) );
 		}
 		$name = substr( $have[ $slug ], 5 );
 		$path = N4S_APPS_USER_DIR . $name;
@@ -442,7 +442,7 @@ function n4s_apps_catalog_apply( $e, $mode ) {
 		$name = $slug . '.php';
 		$path = N4S_APPS_USER_DIR . $name;
 		if ( isset( $have[ $slug ] ) || 'security' === $slug || ! n4s_apps_valid_name( $name ) || file_exists( $path ) || file_exists( N4S_APPS_DIR . 'apps/' . $name ) ) {
-			return new WP_Error( 'n4s_catalog', n4s_t( 'Der App-Name ist bereits vergeben oder reserviert.', 'The app name is already taken or reserved.' ) );
+			return new WP_Error( 'n4s_catalog', n4s_t( 'Der Modulname ist bereits vergeben oder reserviert.', 'The module name is already taken or reserved.' ) );
 		}
 	}
 	$code = n4s_apps_catalog_fetch( $e );
@@ -466,7 +466,7 @@ function n4s_apps_catalog_apply( $e, $mode ) {
 		}
 		copy( $path, $path . '.bak' ); // Vorherige Version bleibt als .bak erhalten.
 	} elseif ( ! n4s_apps_prepare_dir() ) {
-		return new WP_Error( 'n4s_catalog', n4s_t( 'Der Ordner für eigene Apps konnte nicht angelegt werden.', 'The folder for custom apps could not be created.' ) );
+		return new WP_Error( 'n4s_catalog', n4s_t( 'Der Ordner für eigene Module konnte nicht angelegt werden.', 'The folder for custom modules could not be created.' ) );
 	}
 	if ( false === file_put_contents( $path, $code, LOCK_EX ) ) {
 		return new WP_Error( 'n4s_catalog', n4s_t( 'Die Datei konnte nicht gespeichert werden.', 'The file could not be saved.' ) );
