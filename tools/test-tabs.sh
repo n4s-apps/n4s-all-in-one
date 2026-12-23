@@ -72,5 +72,26 @@ for p in $pages; do
 		echo "ok     $p"
 	fi
 done
+# Skripte der Module dürfen bei einem Block-Theme (Standard-Theme von WordPress) nicht verändert werden.
+mkdir -p "$wp/wp-content/n4s-apps-data/apps"
+cat > "$wp/wp-content/n4s-apps-data/apps/skripttest.php" <<'PHP'
+<?php
+/** App Name: Skripttest */
+defined( 'ABSPATH' ) || exit;
+n4s_register_app( 'skripttest', function () { return '<p>Skripttest</p><script>if(1<2&&3>2){window.n4sSkripttest=1}</script>'; } );
+PHP
+cat > "$dir/seite.php" <<'PHP'
+<?php
+$_SERVER['HTTP_HOST'] = '127.0.0.1';
+require $argv[1] . '/wp-load.php';
+if ( ! wp_is_block_theme() ) { exit( 1 ); }
+echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Skripttest', 'post_content' => '[n4s_app name="skripttest"]' ) );
+PHP
+if id="$(php "$dir/seite.php" "$wp")" && get "$url/?page_id=$id" >/dev/null && [ "$(grep -cF 'if(1<2&&3>2){window.n4sSkripttest=1}' "$dir/out.html")" = 1 ]; then
+	echo "ok     Modul-Skript mit Block-Theme"
+else
+	echo "FEHLER Modul-Skript mit Block-Theme fehlt oder wurde verändert"
+	fail=1
+fi
 echo "$n Tabs geprüft."
 exit $fail

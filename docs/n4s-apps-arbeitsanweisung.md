@@ -112,6 +112,7 @@ Für JavaScript mit REST-Zugriff: Nonce per `wp_create_nonce( 'wp_rest' )` ins H
 - Keine externen Schriften oder Skripte laden (DSGVO), keine seitenspezifischen IDs hart codieren.
 - Vor größeren Änderungen ein Backup auslösen (UpdraftPlus).
 - Autoptimize kann App-Skripte zusammenfassen oder verschieben: beim ersten Test prüfen.
+- Block-Themes (ab 2.74.1): WordPress verändert dort Inline-Skripte und Anführungszeichen in der fertigen Seite (`wptexturize`). Das Plugin gibt Inline-Skripte aus dem Shortcode deshalb im Footer aus; Module mit Ausgabe ohne Shortcode rufen dafür `n4s_apps_inline_scripts( $html )` auf. In HTML-Attributen kein rohes `<` oder `>` (also `value="&gt;5"`). Module mit Block-Theme und klassischem Theme testen.
 
 ## 6. Alte Apps und Kompatibilität
 - Die Schnittstelle (`n4s_register_app`, Shortcode `[n4s_app]`, Namespace `n4s-apps/v1`) ist seit 2.0.0 unverändert. Apps ab 2.0.x laufen ohne Anpassung, sofern sie den `ABSPATH`-Schutz enthalten (nötig für neue Uploads und Updates über das Menü).
