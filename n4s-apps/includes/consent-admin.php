@@ -387,6 +387,7 @@ function n4s_consent_card() {
 	n4s_consent_scan_card(); // im Formular, aber ohne eigene Feldnamen: der Scanner speichert selbst
 	n4s_consent_found_card();
 
+	n4s_legal_card();
 	echo '<div class="n4s-card"><h3>Google Consent Mode v2</h3>';
 	n4s_apps_ui_row(
 		n4s_t( 'Consent Mode ausgeben', 'Output consent mode' ),
@@ -413,6 +414,7 @@ function n4s_consent_card() {
 	echo '</div><div class="n4s-save">';
 	submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit', false );
 	echo '</div></form>';
+	n4s_legal_dialog();
 	n4s_apps_form_head( 'n4s_consent_export', false, 'display:none', 'id="n4s-consent-export"' ); // eigenes Formular, der Button steht in der Karte „Protokoll“
 	echo '</form>';
 	echo '<p class="description" style="margin-top:14px">' . esc_html( n4s_t( 'Das ist ein Hilfsmittel, keine Rechtsberatung: Datenschutzerklärung und Einstellungen müssen zu den tatsächlich genutzten Diensten passen.', 'This is a tool, not legal advice: the privacy policy and settings must match the services actually used.' ) ) . '</p>';

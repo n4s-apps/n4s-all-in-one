@@ -626,3 +626,4 @@ add_action(
 
 require_once __DIR__ . '/consent-scan.php';
 require_once __DIR__ . '/consent-admin.php';
+require_once N4S_APPS_DIR . 'includes/consent-legal.php';
