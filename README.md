@@ -7,7 +7,7 @@
 - **Sicherheit:** Anmeldeschutz (Sperren, Protokoll, Mail mit Zusammenfassung gesperrter IPs und häufigster Anmeldenamen) und Härtung
 - **Backup:** Datenbank und Dateien, zeitgesteuert, mehrere Speicherziele, Wiederherstellung und Umzug
 - **SEO:** Titel, Beschreibung, noindex, Vorschau beim Teilen, strukturierte Daten, Weiterleitungen
-- **Datenschutz:** Einwilligungsbanner, Blocker für eingebettete Dienste, Protokoll der Einwilligungen
+- **Datenschutz:** Cookie-Banner mit Texten aus den gefundenen Diensten, Scanner für alle Seiten, Blocker für eingebettete Dienste, Protokoll der Einwilligungen
 - **Wartungsmodus:** eigene Wartungsseiten, Zeitplan, Ausnahmen, Freigabelinks
 - **Customize:** Menüs je Anmeldestatus und Rolle, Header- und Footermenü, Farbschemen, Login-Design, Dashboard-Farben, Seitenzugriff je Rolle, Seite duplizieren, Mediendatei ersetzen
 - **Snippets:** Shortcodes für Anmeldung, Link, Button und Menü

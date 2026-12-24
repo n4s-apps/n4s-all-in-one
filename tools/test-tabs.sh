@@ -93,5 +93,27 @@ else
 	echo "FEHLER Modul-Skript mit Block-Theme fehlt oder wurde verändert"
 	fail=1
 fi
+# Datenschutz: Der Scanner findet einen bekannten Dienst, danach blockiert die Seite ihn und liefert das Cookie-Banner aus.
+cat > "$dir/scan.php" <<'PHP'
+<?php
+$_SERVER['HTTP_HOST'] = '127.0.0.1';
+require $argv[1] . '/wp-load.php';
+kses_remove_filters();
+$id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Video', 'post_content' => '<iframe src="https://www.youtube.com/embed/abc"></iframe>' ) );
+n4s_consent_apply( array( 'active' => 1 ) );
+n4s_consent_scan_start( array() );
+n4s_consent_scan_work( 60 );
+if ( array( 'youtube' ) !== array_keys( n4s_consent_found() ) || n4s_consent_scan_result()['errors'] ) {
+	fwrite( STDERR, print_r( n4s_consent_scan_result(), true ) );
+	exit( 1 );
+}
+echo $id;
+PHP
+if id="$(php "$dir/scan.php" "$wp")" && get "$url/?page_id=$id" >/dev/null && grep -q 'n4sConsentCfg' "$dir/out.html" && ! grep -qE '<iframe[^>]* src="https://www.youtube' "$dir/out.html" && grep -q 'data-n4s-src="https://www.youtube' "$dir/out.html"; then
+	echo "ok     Datenschutz: Scanner, Cookie-Banner und Blocker"
+else
+	echo "FEHLER Datenschutz: Scanner, Cookie-Banner oder Blocker"
+	fail=1
+fi
 echo "$n Tabs geprüft."
 exit $fail

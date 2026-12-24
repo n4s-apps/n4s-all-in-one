@@ -414,9 +414,9 @@ function n4s_maint_link_find( array $o, $token ) {
 	return null;
 }
 
-/** Wer die Wartung umgeht: Rollen, Freigabelink, IP, URL. */
+/** Wer die Wartung umgeht: Rollen, Freigabelink, IP, URL und der Scanner der Funktion „Datenschutz“ (mit Einmal-Schlüssel). */
 function n4s_maint_bypass( array $o ) {
-	return n4s_maint_user_ok( $o ) || n4s_maint_pass_ok( $o ) || n4s_maint_ip_ok( $o ) || n4s_maint_url_ok( $o );
+	return ( function_exists( 'n4s_consent_scan_request' ) && n4s_consent_scan_request() ) || n4s_maint_user_ok( $o ) || n4s_maint_pass_ok( $o ) || n4s_maint_ip_ok( $o ) || n4s_maint_url_ok( $o );
 }
 
 /* Freigabelink einlösen: Cookie setzen und die Adresse ohne Parameter öffnen. */
