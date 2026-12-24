@@ -193,10 +193,15 @@ Getestet am 09.11.2026 mit der Test-App `n4s-test` (1.0.0 → 1.0.1), bis zum Up
 - Ab 2.35.0: `includes/themecolors.php` (immer geladen): `n4s_theme_read_colors()`, `n4s_theme_proposals()`, `n4s_theme_zip_colors()`, `n4s_theme_hex/hsl/from_hsl` für Apps nutzbar (mit `function_exists` prüfen). Farbschemen-Sicherung: `admin_post_n4s_scheme_export` (GET mit Nonce) und `admin_post_n4s_scheme_import` (JSON-Datei mit Schlüssel `n4s_theme_schemes`, höchstens 200 KB).
 - Ab 2.28.1: `n4s_theme_proposals( $base, $label )` (mit Label: 1 = Farben des Themes, 2 = Gegenstück, 3 = Komplementär); aufgeklappte Felder (`details[data-n4s-p]`) merkt das Skript im `localStorage` (`n4s_theme_open`).
 
-## Datenschutz (ab 2.70.0, Tab „Datenschutz“, Datei `includes/consent.php`)
+## Datenschutz (ab 2.70.0, Cookie-Banner und Scanner ab 2.77.0, Tab „Datenschutz“)
 
-- Funktion `consent` (Standard aus), Option `n4s_consent`, Tabelle `{prefix}n4s_consent_log` (Anlage über `dbDelta` im Admin, Version `n4s_consent_db`), Cookie `n4s_consent` (`Version:Kategorien`).
-- Blocker: `template_redirect` puffert die Seite, `n4s_consent_filter()` ersetzt Skripte und iFrames bekannter Dienste durch `type="text/plain"` bzw. `data-n4s-src`. Unabhängig vom Cookie, damit Seiten-Caches funktionieren. Aktivierung nach Einwilligung im Browser (Skript im Footer). Dienste erweiterbar mit Filter `n4s_consent_templates` oder im Tab (Zeile „Fundstelle | Kategorie | Name“).
-- Anderes Consent-Plugin aktiv (Ordnername in `n4s_consent_other_plugin()`): kein Banner, kein Blocker.
-- Nicht enthalten: Blockieren von Stylesheets (Google Fonts gehören lokal eingebunden), Scanner, Rechtstexte, Geo-Steuerung. Geplant als spätere Schritte (Datenschutz-Check, Fonts lokal, App „Rechtstexte“), siehe Plan im Projekt.
+- Sichtbarer Name immer „Cookie-Banner“ (Vorgabe Michael, 24.12.2026), nicht „Einwilligungsbanner“ oder „Banner“ allein.
+- Dateien: `includes/consent.php` (Dienste, Texte, Blocker, Protokoll), `includes/consent-scan.php` (Scanner), `includes/consent-admin.php` (Speichern, Tab), `assets/consent.js` und `assets/consent.css` (Darstellung im Browser).
+- Funktion `consent` (Standard aus). Optionen: `n4s_consent` (Einstellungen, nur Abweichungen je Dienst), `n4s_consent_found` (gefundene Dienste), `n4s_consent_scan` (letztes Ergebnis), `n4s_consent_scan_run` (laufender Scan), `n4s_consent_scan_skip` (ausgeschlossene Seiten). Tabelle `{prefix}n4s_consent_log` (Anlage über `dbDelta` im Admin, Version `n4s_consent_db`), Cookie `n4s_consent` (`Version:Kategorien`).
+- Blocker: `template_redirect` puffert die Seite, `n4s_consent_rewrite()` macht Skripte, iFrames und Bilder bekannter Dienste unwirksam. Unabhängig vom Cookie, damit Seiten-Caches funktionieren; aktiviert wird im Browser nach Einwilligung. Dienste erweiterbar mit Filter `n4s_consent_templates` oder im Tab (Zeile „Fundstelle | Kategorie | Name“).
+- Erkennung: Der Blocker meldet Treffer beim Seitenaufruf, der Scanner beim Durchlauf (`n4s_consent_note()`). Neue Dienste erhöhen die Bannerversion, Besucher werden dann erneut gefragt. Text und Kategorien kommen aus den gefundenen Diensten. Ohne vollständigen, sauberen Scan zeigt das Cookie-Banner alle Kategorien; nach sauberem Scan ohne Fund erscheint es nicht.
+- Scanner: ruft nur die eigene Adresse ab, eine Seite je Aufruf, mit Einmal-Schlüssel im Kopf `X-N4S-Scan` (liefert die Seite ohne Blocker und an der Wartungsseite vorbei). Er sieht nicht, was erst JavaScript nachlädt oder als Cookie setzt.
+- Einwilligungsregeln, die bleiben müssen: Ablehnen gleich sichtbar wie Zustimmen (beide Buttons ohne Scrollen, gleiche Farbe), nichts vorausgewählt, Widerruf über den Knopf „Cookie-Einstellungen“, `[n4s_consent_settings]` oder einen Link auf `#n4s-consent`.
+- Anderes Consent-Plugin aktiv (Ordnername in `n4s_consent_other_plugin()`): kein Cookie-Banner, kein Blocker.
+- Nicht enthalten: Blockieren von Stylesheets (Google Fonts gehören lokal eingebunden), Rechtstexte, Geo-Steuerung.
 - Hilfsmittel, keine Rechtsberatung: Datenschutzerklärung muss zu den genutzten Diensten passen und das Protokoll erwähnen.

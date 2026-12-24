@@ -269,7 +269,7 @@ function n4s_apps_tab_overview() {
 	}
 	if ( ! empty( $f['consent'] ) && function_exists( 'n4s_consent_opt' ) ) {
 		$co = n4s_consent_opt();
-		echo n4s_apps_ui_status( true, n4s_t( 'Datenschutz', 'Privacy' ), $co['active'] ? ( '' !== n4s_consent_other_plugin() ? n4s_t( 'Anderes Consent-Plugin aktiv', 'Other consent plugin active' ) : n4s_t( 'Banner aktiv', 'Banner active' ) ) : n4s_t( 'Banner noch aus', 'Banner still off' ), 'n4s-consent' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo n4s_apps_ui_status( true, n4s_t( 'Datenschutz', 'Privacy' ), ! $co['active'] ? n4s_t( 'Cookie-Banner noch aus', 'Cookie banner still off' ) : ( '' !== n4s_consent_other_plugin() ? n4s_t( 'Anderes Consent-Plugin aktiv', 'Other consent plugin active' ) : ( 'none' === n4s_consent_mode_of_banner() ? n4s_t( 'Keine Dienste gefunden', 'No services found' ) : n4s_t( 'Cookie-Banner aktiv', 'Cookie banner active' ) ) ), 'n4s-consent' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	} else {
 		echo n4s_apps_ui_status( false, n4s_t( 'Datenschutz', 'Privacy' ), $off, 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
