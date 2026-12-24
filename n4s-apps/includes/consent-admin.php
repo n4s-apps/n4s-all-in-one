@@ -358,7 +358,7 @@ function n4s_consent_card() {
 	$col = n4s_consent_colors();
 	n4s_apps_ui_row(
 		n4s_t( 'Eigene Farbe für Buttons und Schalter', 'Own colour for buttons and switches' ),
-		n4s_t( 'Ausgeschaltet: Hauptfarbe des Themes.', 'Switched off: main colour of the theme.' ),
+		n4s_t( 'Ausgeschaltet: Hauptfarbe des Themes oder des Farbschemas der Seite. Hintergrund und Text kommen immer vom Theme.', 'Switched off: main colour of the theme or of the page\'s color scheme. Background and text always come from the theme.' ),
 		'<input type="color" name="color" value="' . esc_attr( $col[0] ) . '" aria-label="' . esc_attr( n4s_t( 'Farbe', 'Colour' ) ) . '"> ' . n4s_apps_ui_switch( 'color_own', '' !== $o['color'], n4s_t( 'Eigene Farbe', 'Own colour' ) )
 	);
 	n4s_apps_ui_row(
