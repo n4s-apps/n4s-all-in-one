@@ -362,7 +362,7 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-col .n4s-actlog{flex:1 1 0;min-height:220px;overflow:auto;margin-bottom:36px}
 .n4s-ui .n4s-actlog .n4s-tbl th{position:sticky;top:0;z-index:1;background:#fff;box-shadow:0 1px 0 #e3e6ee}
 @media(max-width:1100px){.n4s-ui .n4s-grid2{grid-template-columns:1fr}.n4s-ui .n4s-col .n4s-actlog{flex:none;max-height:360px;margin-bottom:0}}
-@media(max-width:782px){.n4s-ui .n4s-layout{flex-direction:column}.n4s-ui .n4s-side{flex:none;width:100%;position:static;display:flex;flex-wrap:wrap;gap:4px}}
+@media(max-width:782px){.n4s-ui .n4s-layout{flex-direction:column;align-items:stretch}.n4s-ui .n4s-side{flex:none;position:static;display:flex;flex-wrap:wrap;gap:4px}}
 .n4s-ui .n4s-pill{padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600}.n4s-ui .n4s-pill.g{background:#dcf5e3;color:#14833b}.n4s-ui .n4s-pill.x{background:#eceef3;color:#6b7385}
 .n4s-ui .n4s-tbl{width:100%;border-collapse:collapse}.n4s-ui .n4s-tbl th{text-align:left;color:#6b7385;font-weight:500;font-size:12px;padding:5px 8px;border-bottom:1px solid #e3e6ee}.n4s-ui .n4s-tbl td{padding:8px;border-bottom:1px solid #f0f2f7}
 .n4s-ui .n4s-steps{margin:4px 0 0 18px}.n4s-ui .n4s-steps li{margin-bottom:5px}

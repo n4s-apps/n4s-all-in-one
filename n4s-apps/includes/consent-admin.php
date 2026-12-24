@@ -237,7 +237,7 @@ function n4s_consent_found_card() {
 	echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Dienste auf dieser Website', 'Services on this website' ) ) . '</h3>';
 	if ( $act ) {
 		echo '<p>' . esc_html( n4s_t( 'Aus dieser Liste entstehen Text und Kategorien des Cookie-Banners. „Essentiell“ lädt den Dienst immer ohne Einwilligung; wählen Sie das nur, wenn er unbedingt nötig ist.', 'The text and categories of the cookie banner are created from this list. "Essential" always loads the service without consent; only choose this if it is strictly necessary.' ) ) . '</p>';
-		echo '<table class="n4s-tbl"><thead><tr><th>' . esc_html( n4s_t( 'Dienst', 'Service' ) ) . '</th><th>' . esc_html( n4s_t( 'Kategorie', 'Category' ) ) . '</th><th>' . esc_html( n4s_t( 'Daten auch außerhalb der EU', 'Data also outside the EU' ) ) . '</th><th>' . esc_html( n4s_t( 'Fund', 'Found' ) ) . '</th><th>' . esc_html( n4s_t( 'Entfernen', 'Remove' ) ) . '</th></tr></thead><tbody>';
+		echo '<div class="n4s-pv-tbl"><table class="n4s-tbl"><thead><tr><th>' . esc_html( n4s_t( 'Dienst', 'Service' ) ) . '</th><th>' . esc_html( n4s_t( 'Kategorie', 'Category' ) ) . '</th><th>' . esc_html( n4s_t( 'Daten auch außerhalb der EU', 'Data also outside the EU' ) ) . '</th><th>' . esc_html( n4s_t( 'Fund', 'Found' ) ) . '</th><th>' . esc_html( n4s_t( 'Entfernen', 'Remove' ) ) . '</th></tr></thead><tbody>';
 		foreach ( $act as $k => $s ) {
 			if ( isset( $res['services'][ $k ] ) ) {
 				$info = sprintf( n4s_t( 'im letzten Scan auf %d Seite(n), zum Beispiel', 'on %d page(s) in the last scan, for example' ), $res['services'][ $k ]['n'] );
@@ -256,7 +256,7 @@ function n4s_consent_found_card() {
 			echo '<td>' . esc_html( $info ) . ( $url ? ' <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( '' !== $path ? $path : '/' ) . '</a>' : '' ) . '</td>';
 			echo '<td>' . ( $s['custom'] ? '—' : '<input type="checkbox" name="forget[]" value="' . esc_attr( $k ) . '" aria-label="' . esc_attr( $s['name'] . ': ' . n4s_t( 'Entfernen', 'Remove' ) ) . '">' ) . '</td></tr>';
 		}
-		echo '</tbody></table><p class="description">' . esc_html( n4s_t( 'Die Angabe zur EU ist eine Vorgabe von n4s nach bestem Wissen und nicht juristisch geprüft. Entfernte Dienste erscheinen wieder, sobald sie auf einer Seite vorkommen.', 'The information about the EU is a default by n4s to the best of our knowledge and has not been legally reviewed. Removed services reappear as soon as they occur on a page.' ) ) . '</p>';
+		echo '</tbody></table></div><p class="description">' . esc_html( n4s_t( 'Die Angabe zur EU ist eine Vorgabe von n4s nach bestem Wissen und nicht juristisch geprüft. Entfernte Dienste erscheinen wieder, sobald sie auf einer Seite vorkommen.', 'The information about the EU is a default by n4s to the best of our knowledge and has not been legally reviewed. Removed services reappear as soon as they occur on a page.' ) ) . '</p>';
 	} else {
 		echo '<p>' . esc_html( n4s_consent_scan_clean() ? n4s_t( 'Der Scan hat keine einwilligungspflichtigen Dienste gefunden. Das Cookie-Banner erscheint deshalb nicht.', 'The scan found no services requiring consent. The cookie banner is therefore not shown.' ) : n4s_t( 'Noch keine Dienste gefunden.', 'No services found yet.' ) ) . '</p>';
 	}
@@ -269,7 +269,7 @@ function n4s_consent_found_card() {
 	if ( $hosts ) {
 		$types = array( 'script' => n4s_t( 'Skript', 'Script' ), 'iframe' => n4s_t( 'Einbettung', 'Embed' ), 'image' => n4s_t( 'Bild', 'Image' ), 'style' => n4s_t( 'Stylesheet', 'Stylesheet' ), 'connect' => n4s_t( 'Verbindungsaufbau', 'Connection' ), 'file' => n4s_t( 'Datei', 'File' ) );
 		echo '<h3 style="margin-top:20px">' . esc_html( n4s_t( 'Unbekannte externe Adressen', 'Unknown external addresses' ) ) . '</h3><p>' . esc_html( n4s_t( 'Diese Adressen lädt Ihre Website ohne Einwilligung. Wählen Sie eine Kategorie, um die Adresse als eigenen Dienst zu übernehmen und zu blockieren. Der erste Aufruf danach zeigt, ob die Seite noch wie gewünscht funktioniert.', 'Your website loads these addresses without consent. Choose a category to adopt the address as your own service and block it. The first visit afterwards shows whether the page still works as desired.' ) ) . '</p>';
-		echo '<table class="n4s-tbl"><thead><tr><th>' . esc_html( n4s_t( 'Adresse', 'Address' ) ) . '</th><th>' . esc_html( n4s_t( 'Art', 'Type' ) ) . '</th><th>' . esc_html( n4s_t( 'Seiten', 'Pages' ) ) . '</th><th>' . esc_html( n4s_t( 'Übernehmen als', 'Adopt as' ) ) . '</th></tr></thead><tbody>';
+		echo '<div class="n4s-pv-tbl"><table class="n4s-tbl"><thead><tr><th>' . esc_html( n4s_t( 'Adresse', 'Address' ) ) . '</th><th>' . esc_html( n4s_t( 'Art', 'Type' ) ) . '</th><th>' . esc_html( n4s_t( 'Seiten', 'Pages' ) ) . '</th><th>' . esc_html( n4s_t( 'Übernehmen als', 'Adopt as' ) ) . '</th></tr></thead><tbody>';
 		foreach ( $hosts as $h => $d ) {
 			$hint = n4s_consent_host_hint( $h );
 			$can  = array_intersect( array( 'script', 'iframe', 'image' ), $d['types'] );
@@ -277,7 +277,7 @@ function n4s_consent_found_card() {
 			echo $can ? n4s_consent_select( 'adopt[' . $h . ']', '', array( '' => n4s_t( '— nicht übernehmen —', '— do not adopt —' ) ) ) : esc_html( n4s_t( 'nicht blockierbar, lokal einbinden oder entfernen', 'cannot be blocked, host locally or remove' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 			echo '</td></tr>';
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 	}
 	$lines = array();
 	foreach ( n4s_consent_opt()['custom'] as $c ) {
@@ -306,7 +306,7 @@ function n4s_consent_card() {
 	$mode  = n4s_consent_mode_of_banner();
 	$name  = n4s_t( 'Cookie-Banner', 'Cookie banner' );
 	echo '<h2>' . esc_html( n4s_t( 'Datenschutz', 'Privacy' ) ) . '</h2>';
-	echo '<style>.n4s-ui .n4s-pv-in{margin-top:8px}.n4s-ui .n4s-pv-in input[type=text],.n4s-ui .n4s-pv-in input[type=url],.n4s-ui .n4s-pv-in textarea{width:100%;max-width:640px}.n4s-ui .n4s-pv-auto{margin:8px 0 0;padding:10px 12px;max-width:640px;background:#f6f7f9;border-radius:8px;font-size:13px;line-height:1.55;white-space:pre-line}.n4s-ui .n4s-cscan-list{max-height:320px;overflow:auto;border:1px solid #e3e6ee;border-radius:8px;padding:4px 12px 10px}.n4s-ui .n4s-cscan-list h4{margin:12px 0 4px}.n4s-ui .n4s-cscan-list label{display:flex!important;margin:6px 0}.n4s-ui .n4s-card details{margin:8px 0}.n4s-ui input[type=color]{width:52px;height:32px;padding:2px;border-radius:8px}</style>';
+	echo '<style>.n4s-ui .n4s-pv-in{margin-top:8px}.n4s-ui .n4s-pv-in input[type=text],.n4s-ui .n4s-pv-in input[type=url],.n4s-ui .n4s-pv-in textarea{width:100%;max-width:640px}.n4s-ui .n4s-pv-auto{margin:8px 0 0;padding:10px 12px;max-width:640px;background:#f6f7f9;border-radius:8px;font-size:13px;line-height:1.55;white-space:pre-line}.n4s-ui .n4s-pv-in input[type=url]{border:1px solid #d0d5dd;border-radius:8px;padding:4px 10px;min-height:36px;box-shadow:none}.n4s-ui .n4s-pv-tbl{overflow-x:auto;margin-bottom:10px}.n4s-ui .n4s-cscan-list{max-height:320px;overflow:auto;border:1px solid #e3e6ee;border-radius:8px;padding:4px 12px 10px}.n4s-ui .n4s-cscan-list h4{margin:12px 0 4px}.n4s-ui .n4s-cscan-list label{display:flex!important;margin:6px 0}.n4s-ui .n4s-card details{margin:8px 0}.n4s-ui input[type=color]{width:52px;height:32px;padding:2px;border-radius:8px}</style>';
 	if ( '' !== $other ) {
 		echo '<div class="n4s-card"><p style="margin:0"><b>' . esc_html( n4s_t( 'Anderes Consent-Plugin aktiv', 'Another consent plugin is active' ) ) . '</b> (' . esc_html( $other ) . '). ' . esc_html( n4s_t( 'n4s zeigt deshalb kein Cookie-Banner und blockiert nichts, damit nichts doppelt erscheint. Die Einstellungen bleiben gespeichert, der Scanner funktioniert trotzdem.', 'n4s therefore shows no cookie banner and blocks nothing, so nothing appears twice. The settings stay saved, the scanner still works.' ) ) . '</p></div>';
 	}
@@ -405,15 +405,17 @@ function n4s_consent_card() {
 		n4s_t( 'Ältere Einträge werden täglich gelöscht.', 'Older entries are deleted daily.' ),
 		'<input type="number" name="log_days" min="1" max="3650" value="' . esc_attr( $o['log_days'] ) . '" class="small-text" aria-label="' . esc_attr( n4s_t( 'Aufbewahrung in Tagen', 'Retention in days' ) ) . '">'
 	);
+	n4s_apps_ui_row(
+		n4s_t( 'Protokolleinträge', 'Log entries' ),
+		sprintf( n4s_t( '%d Einträge gespeichert.', '%d entries stored.' ), n4s_consent_log_count() ),
+		'<button type="submit" class="button" form="n4s-consent-export">' . esc_html( n4s_t( 'CSV exportieren', 'Export CSV' ) ) . '</button>'
+	);
 	echo '</div><div class="n4s-save">';
 	submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit', false );
-	echo '</div></form><div class="n4s-card">';
-	ob_start();
-	n4s_apps_form_head( 'n4s_consent_export' );
-	echo '<button type="submit" class="button">' . esc_html( n4s_t( 'CSV exportieren', 'Export CSV' ) ) . '</button></form>';
-	$exp = ob_get_clean();
-	n4s_apps_ui_row( n4s_t( 'Protokolleinträge', 'Log entries' ), sprintf( n4s_t( '%d Einträge gespeichert.', '%d entries stored.' ), n4s_consent_log_count() ), $exp );
-	echo '</div><p class="description">' . esc_html( n4s_t( 'Das ist ein Hilfsmittel, keine Rechtsberatung: Datenschutzerklärung und Einstellungen müssen zu den tatsächlich genutzten Diensten passen.', 'This is a tool, not legal advice: the privacy policy and settings must match the services actually used.' ) ) . '</p>';
+	echo '</div></form>';
+	n4s_apps_form_head( 'n4s_consent_export', false, 'display:none', 'id="n4s-consent-export"' ); // eigenes Formular, der Button steht in der Karte „Protokoll“
+	echo '</form>';
+	echo '<p class="description" style="margin-top:14px">' . esc_html( n4s_t( 'Das ist ein Hilfsmittel, keine Rechtsberatung: Datenschutzerklärung und Einstellungen müssen zu den tatsächlich genutzten Diensten passen.', 'This is a tool, not legal advice: the privacy policy and settings must match the services actually used.' ) ) . '</p>';
 }
 
 /** Bildauswahl aus der Mediathek (wie im Tab SEO, das eine eigene Funktion ist und aus sein kann). */
