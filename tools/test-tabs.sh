@@ -115,5 +115,24 @@ else
 	echo "FEHLER Datenschutz: Scanner, Cookie-Banner oder Blocker"
 	fail=1
 fi
+# Rechtstexte: Entwürfe entstehen als neue Seiten, enthalten gefundene Dienste und den Hinweis zur Rechtsberatung.
+cat > "$dir/legal.php" <<'PHP'
+<?php
+$_SERVER['HTTP_HOST'] = '127.0.0.1';
+require $argv[1] . '/wp-load.php';
+n4s_legal_save( array( 'form' => 'gmbh', 'name' => 'Muster <b>& Söhne GmbH' ) );
+$a = get_post( n4s_legal_create( 'privacy' ) );
+$b = get_post( n4s_legal_create( 'privacy' ) );
+$i = get_post( n4s_legal_create( 'imprint' ) );
+$ok = $a->ID !== $b->ID && 'draft' === $a->post_status && 'draft' === $i->post_status && ! n4s_legal_new_services()
+	&& strpos( $a->post_content, 'YouTube' ) && strpos( $a->post_content, 'ersetzt keine Rechtsberatung' ) && strpos( $i->post_content, 'Bitte ergänzen: Registergericht' ) && ! strpos( $i->post_content, '<b>' );
+exit( $ok ? 0 : 1 );
+PHP
+if php "$dir/legal.php" "$wp"; then
+	echo "ok     Datenschutz: Rechtstexte als Entwurf"
+else
+	echo "FEHLER Datenschutz: Rechtstexte als Entwurf"
+	fail=1
+fi
 echo "$n Tabs geprüft."
 exit $fail

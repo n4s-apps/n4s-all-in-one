@@ -898,7 +898,7 @@ function n4s_apps_shell( $tab ) {
 			'snippets' => n4s_t( 'Shortcodes für Anmeldung, Links und Buttons', 'Shortcodes for login, links and buttons' ),
 			'maintenance' => n4s_t( 'Wartungsmodus mit Wartungsseiten, Zeitplan und Freigabelinks', 'Maintenance mode with maintenance pages, schedule and access links' ),
 			'seo'      => n4s_t( 'Titel, Beschreibung, Vorschaubild, noindex, Vorschau beim Teilen, strukturierte Daten und Weiterleitungen', 'Title, description, preview image, noindex, sharing preview, structured data and redirects' ),
-			'consent'  => n4s_t( 'Cookie-Banner, Scanner für Dienste, Blocker, Protokoll und Google Consent Mode', 'Cookie banner, service scanner, blocker, log and Google Consent Mode' ),
+			'consent'  => n4s_t( 'Cookie-Banner, Scanner für Dienste, Blocker, Protokoll und Entwürfe für Rechtstexte', 'Cookie banner, service scanner, blocker, log and drafts for legal texts' ),
 			'backup'   => n4s_t( 'Sichern und Wiederherstellen von Datenbank und Dateien', 'Back up and restore database and files' ),
 			'theme'    => n4s_t( 'Weitere Funktionen, Menüs, Farbschemata und Seitengestaltung', 'More features, menus, color schemes and page design' ),
 			'ki'       => n4s_t( 'Anbindung an Royal MCP für KI-Assistenten', 'Connection to Royal MCP for AI assistants' ),
