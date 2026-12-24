@@ -14,8 +14,10 @@ function n4s_consent_scan_request() {
 	if ( empty( $_SERVER['HTTP_X_N4S_SCAN'] ) ) {
 		return false;
 	}
-	$run = get_option( 'n4s_consent_scan_run', array() );
-	return is_array( $run ) && ! empty( $run['token'] ) && hash_equals( (string) $run['token'], sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_N4S_SCAN'] ) ) );
+	$token = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_N4S_SCAN'] ) );
+	$run   = get_option( 'n4s_consent_scan_run', array() );
+	$read  = (string) get_transient( 'n4s_legal_read' ); // Rechtstexte lesen
+	return ( is_array( $run ) && ! empty( $run['token'] ) && hash_equals( (string) $run['token'], $token ) ) || ( '' !== $read && hash_equals( $read, $token ) );
 }
 
 /** Alle öffentlichen Seiten und Beiträge: ID => array( title, type, url ). ID 0 = Startseite, wenn sie keine feste Seite ist. */
