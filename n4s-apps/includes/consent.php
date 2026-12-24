@@ -281,21 +281,27 @@ function n4s_consent_default_texts() {
 	return array( 'title' => n4s_t( 'Einwilligung zu Cookies & Datenverarbeitung', 'Consent to cookies & data processing' ), 'text' => implode( "\n", $p ) );
 }
 
-/** Farben des Banners: Akzent, Schrift darauf, Links auf Weiß (lesbar abgedunkelt). */
+/**
+ * Hauptfarbe des Cookie-Banners und Schrift darauf: eigene Farbe, sonst Farbschema der Seite (Customize), sonst Theme.
+ * Hintergrund, Text, Überschrift, Flächen und Links liest assets/consent.js von der angezeigten Seite, damit sie bei jedem Theme passen.
+ */
 function n4s_consent_colors() {
 	$ac = n4s_login_hex( n4s_consent_opt()['color'] );
+	$on = '';
+	$n  = ! $ac && function_exists( 'n4s_theme_scheme_now' ) ? n4s_theme_scheme_now() : 0;
+	if ( $n ) {
+		$s  = n4s_theme_opt()['schemes'][ $n ]['colors'];
+		$ac = n4s_login_hex( isset( $s['accent'] ) ? $s['accent'] : '' );
+		$on = n4s_login_hex( isset( $s['btntext'] ) ? $s['btntext'] : '' );
+	}
 	if ( ! $ac ) {
-		$c  = n4s_login_colors();
-		$ac = isset( $c['primary'] ) ? n4s_login_hex( $c['primary'] ) : '';
-		if ( ! $ac || n4s_login_contrast( $ac, '#ffffff' ) < 1.6 ) {
-			$ac = '#1d4ed8';
-		}
+		$ac = n4s_login_colors()['primary'];
+		$on = '';
 	}
-	$ln = $ac;
-	for ( $i = 1; $i < 10 && n4s_login_contrast( $ln, '#ffffff' ) < 4.5; $i++ ) {
-		$ln = n4s_login_mix( $ac, '#000000', $i / 10 );
+	if ( ! $on || n4s_login_contrast( $on, $ac ) < 4.5 ) {
+		$on = n4s_login_on( $ac );
 	}
-	return array( $ac, n4s_login_on( $ac ), $ln );
+	return array( $ac, $on );
 }
 
 /** Einstellungen für assets/consent.js. */

@@ -33,6 +33,31 @@
 		b.addEventListener('click', fn);
 		return b;
 	}
+	/* Farben der angezeigten Seite (Theme, Farbschema): Hintergrund und Schrift von body, Überschrift aus dem Inhalt. */
+	function rgb(v) {
+		var m = /^rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+%?))?\)$/.exec(v || ''), x = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(v || '');
+		var f = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(v || '');
+		if (f) { return [f[1] * 255, f[2] * 255, f[3] * 255]; }
+		if (x) { return [parseInt(x[1], 16), parseInt(x[2], 16), parseInt(x[3], 16)]; }
+		return m && (m[4] === undefined || parseFloat(m[4]) >= (m[4].indexOf('%') > 0 ? 50 : 0.5)) ? [+m[1], +m[2], +m[3]] : null;
+	}
+	function lum(c) {
+		var l = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+		return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+	}
+	function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+	function mix(a, b, t) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }); }
+	function style(e) { return e ? window.getComputedStyle(e) : {}; }
+	function colors() {
+		var body = style(D.body), bg = rgb(body.backgroundColor) || rgb(style(D.documentElement).backgroundColor) || [255, 255, 255];
+		var tx = rgb(body.color), hd = rgb(style(D.querySelector('main h1,main h2,article h1,article h2,h1,h2')).color), ac = rgb(C.color[0]), on = rgb(C.color[1]), ln, i, v;
+		if (!tx || contrast(tx, bg) < 4.5) { tx = contrast([29, 35, 39], bg) >= 4.5 ? [29, 35, 39] : (lum(bg) > 0.18 ? [0, 0, 0] : [255, 255, 255]); }
+		if (!hd || contrast(hd, bg) < 4.5) { hd = tx; }
+		if (contrast(ac, bg) < 1.3) { ac = tx; on = bg; } // Hauptfarbe wie der Hintergrund: Buttons wären nicht zu sehen
+		for (ln = ac, i = 1; i <= 10 && contrast(ln, bg) < 4.5; i++) { ln = mix(ac, tx, i / 10); }
+		v = { ac: ac, on: on, ln: ln, bg: bg, tx: tx, hd: hd, sf: mix(bg, tx, 0.06), bd: mix(bg, tx, 0.22), off: mix(bg, tx, 0.55) };
+		Object.keys(v).forEach(function (k) { D.documentElement.style.setProperty('--n4sc-' + k, 'rgb(' + v[k].join(',') + ')'); });
+	}
 	function each(list, fn) { Array.prototype.forEach.call(list, fn); }
 
 	function consentMode(a) {
@@ -137,6 +162,7 @@
 		var had = read(), cur = had || [], state = {}, card = el('div', 'n4sc-card'), head = el('div', 'n4sc-head'), body = el('div', 'n4sc-body');
 		var first = el('div'), second = el('div'), btns = el('div', 'n4sc-btns'), foot = el('div', 'n4sc-foot'), saveBtn, moreBtn, switches = [];
 		if (box) { box.parentNode.removeChild(box); } else { back = D.activeElement; }
+		colors(); // das Theme kann inzwischen zwischen hell und dunkel gewechselt haben
 		box = el('div', C.pos === 'bottom' ? 'n4sc-bottom' : '');
 		box.id = 'n4s-consent';
 		card.setAttribute('role', 'dialog');
@@ -261,9 +287,7 @@
 	});
 	function start() {
 		var a = read();
-		D.documentElement.style.setProperty('--n4sc-ac', C.color[0]);
-		D.documentElement.style.setProperty('--n4sc-on', C.color[1]);
-		D.documentElement.style.setProperty('--n4sc-ln', C.color[2]);
+		colors();
 		activate(a || []);
 		if (a) { if (C.show) { fab(); } } else if (C.show) { if (legalPage()) { fab(); } else { open(false); } }
 	}
