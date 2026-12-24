@@ -339,7 +339,8 @@ function n4s_consent_config() {
 		'fab'     => (int) $o['fab'],
 		'pos'     => $o['pos'],
 		'color'   => n4s_consent_colors(),
-		'logo'    => $o['logo'] ? (string) wp_get_attachment_image_url( $o['logo'], 'medium' ) : '',
+		'logo'    => $o['logo'] > 0 ? (string) wp_get_attachment_image_url( $o['logo'], 'medium' ) : ( $o['logo'] < 0 ? n4s_login_logo() : '' ),
+		'site'    => $o['logo'] < 0 ? home_url( '/' ) : '', // Logo der Website: consent.js nimmt zuerst das im Kopf der Seite angezeigte
 		'log'     => $o['log'] ? admin_url( 'admin-ajax.php' ) : '',
 		'title'   => '' !== $o['title'] ? $o['title'] : $def['title'],
 		'text'    => array_values( array_filter( array_map( 'trim', explode( "\n", $text ) ), 'strlen' ) ),

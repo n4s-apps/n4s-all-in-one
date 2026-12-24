@@ -33,6 +33,34 @@
 		b.addEventListener('click', fn);
 		return b;
 	}
+	/* Logo: gewähltes Bild oder Logo der Website (so wie im Kopf der Seite, auch wenn das Theme es fest eingebaut hat). */
+	function logoNode() {
+		var src = C.logo, e = null, r, k, home = C.site.replace(/\/$/, '');
+		if (C.site) {
+			each(D.querySelectorAll('.custom-logo,.wp-block-site-logo img,header [class*="logo"] img,header [class*="logo"] svg,header img[class*="logo"],header svg[class*="logo"],header a[rel~="home"] img,header a[rel~="home"] svg,header a img,header a svg'), function (n) {
+				var a = n.closest('a');
+				r = n.getBoundingClientRect();
+				if (e || !r.width || !r.height || (a && a.href.split('#')[0].replace(/\/$/, '') !== home && !/logo/i.test(a.className + n.getAttribute('class')))) { return; }
+				e = n;
+			});
+			if (e && e.tagName.toLowerCase() === 'svg') {
+				r = e.getBoundingClientRect();
+				k = Math.min(1, 130 / r.width, 48 / r.height);
+				e = e.cloneNode(true);
+				e.removeAttribute('id');
+				e.setAttribute('class', 'n4sc-logo');
+				e.setAttribute('aria-hidden', 'true');
+				e.style.cssText = 'width:' + Math.round(r.width * k) + 'px;height:' + Math.round(r.height * k) + 'px';
+				return e;
+			}
+			if (e) { src = e.currentSrc || e.src || src; }
+		}
+		if (!src) { return null; }
+		e = el('img', 'n4sc-logo');
+		e.src = src;
+		e.alt = '';
+		return e;
+	}
 	/* Farben der angezeigten Seite (Theme, Farbschema): Hintergrund und Schrift von body, Überschrift aus dem Inhalt. */
 	function rgb(v) {
 		var m = /^rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+%?))?\)$/.exec(v || ''), x = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(v || '');
@@ -211,12 +239,8 @@
 		var title = el('h2', 'n4sc-title', C.title);
 		title.id = 'n4s-consent-title';
 		head.appendChild(title);
-		if (C.logo) {
-			var logo = el('img', 'n4sc-logo');
-			logo.src = C.logo;
-			logo.alt = '';
-			head.appendChild(logo);
-		}
+		var logo = logoNode();
+		if (logo) { head.appendChild(logo); }
 		if (had) {
 			var x = button('n4sc-x', '×', close);
 			x.setAttribute('aria-label', C.t.close);
