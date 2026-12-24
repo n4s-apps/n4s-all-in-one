@@ -521,6 +521,8 @@ add_action(
 		if ( $img && ! wp_attachment_is_image( $img ) ) {
 			$img = 0;
 		}
+		$g_raw = isset( $_POST['google'] ) ? trim( (string) wp_unslash( $_POST['google'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- nur Vergleich, gespeichert wird der bereinigte Code.
+		$g_bad = '' !== $g_raw && '' === n4s_seo_clean_google( $g_raw );
 		update_option(
 			'n4s_seo',
 			array(
@@ -530,12 +532,16 @@ add_action(
 				'og'        => empty( $_POST['og'] ) ? 0 : 1,
 				'schema'    => empty( $_POST['schema'] ) ? 0 : 1,
 				'org_name'  => isset( $_POST['org_name'] ) ? sanitize_text_field( wp_unslash( $_POST['org_name'] ) ) : '',
-				'google'    => n4s_seo_clean_google( isset( $_POST['google'] ) ? sanitize_text_field( wp_unslash( $_POST['google'] ) ) : '' ),
+				'google'    => n4s_seo_clean_google( isset( $_POST['google'] ) ? wp_unslash( $_POST['google'] ) : '' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitize_text_field würde das eingefügte Meta-Tag komplett entfernen; die Funktion lässt nur den Code (A–Z, a–z, 0–9, - und _) durch.
 				'redirects' => n4s_seo_parse_redirects( isset( $_POST['redirects'] ) ? wp_unslash( $_POST['redirects'] ) : '' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 			),
 			false
 		);
-		n4s_apps_notice( 'success', n4s_t( 'SEO-Einstellungen gespeichert.', 'SEO settings saved.' ) );
+		if ( $g_bad ) {
+			n4s_apps_notice( 'error', n4s_t( 'Der Bestätigungscode wurde nicht gespeichert: Erwartet wird der Code aus content="…" (10 bis 100 Zeichen aus Buchstaben, Ziffern, - und _) oder das ganze Meta-Tag. Die übrigen Einstellungen sind gespeichert.', 'The verification code was not saved: expected is the code from content="…" (10 to 100 characters of letters, digits, - and _) or the whole meta tag. The other settings are saved.' ) );
+		} else {
+			n4s_apps_notice( 'success', n4s_t( 'SEO-Einstellungen gespeichert.', 'SEO settings saved.' ) );
+		}
 		n4s_apps_back( false, 'n4s-seo' );
 	}
 );
