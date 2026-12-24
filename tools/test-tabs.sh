@@ -128,6 +128,27 @@ $ok = $a->ID !== $b->ID && 'draft' === $a->post_status && 'draft' === $i->post_s
 	&& strpos( $a->post_content, 'YouTube' ) && strpos( $a->post_content, 'ersetzt keine Rechtsberatung' ) && strpos( $i->post_content, 'Bitte ergänzen: Registergericht' ) && ! strpos( $i->post_content, '<b>' );
 exit( $ok ? 0 : 1 );
 PHP
+cat > "$dir/read.php" <<'PHP'
+<?php
+$_SERVER['HTTP_HOST'] = '127.0.0.1';
+require $argv[1] . '/wp-load.php';
+$t = n4s_legal_html_text( '<main><h1>Impressum</h1><p>Muster &amp; Söhne GmbH<br>Industriestr. 12a<br>D-24937 Flensburg</p><p>Vertreten durch:<br>Dr. Erika Muster<br>Max Meier-Müller</p><p>Telefon: +49 461 123-0<br>E-Mail: info(at)example.org</p><p>Registergericht: Amtsgericht Flensburg<br>Registernummer: HRB 1234</p><p>USt-IdNr.: DE 123 456 789<br>IBAN DE12 3456 7890 1234 5678 90</p></main>' );
+$i = n4s_legal_parse( n4s_legal_clean_text( $t[0] ), 'imprint' );
+$soll = array( 'name' => 'Muster & Söhne GmbH', 'street' => 'Industriestr. 12a', 'city' => '24937 Flensburg', 'mail' => 'info@example.org', 'phone' => '+49 461 123-0', 'form' => 'gmbh', 'rep' => 'Dr. Erika Muster, Max Meier-Müller', 'reg' => 'Amtsgericht Flensburg, HRB 1234', 'vat' => 'DE123456789' );
+$t = n4s_legal_html_text( '<h2>Hosting</h2><p>Anbieter ist die Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen.</p><h2>Server-Log-Dateien</h2><p>Die Daten werden nach 7 Tagen gelöscht.</p><h3>YouTube</h3><p>Beschwerde: <a href="https://www.datenschutz-berlin.de/">Behörde</a></p>' );
+$x = n4s_legal_clean_text( $t[0] );
+$p = n4s_legal_parse( $x, 'privacy', $t[1] );
+if ( $soll != $i || array( 'host' => 'Hetzner Online GmbH, Gunzenhausen', 'logdays' => '7', 'sa' => 'be' ) != $p || array( 'youtube' ) !== n4s_legal_mentioned( $x ) ) {
+	fwrite( STDERR, print_r( array( $i, $p ), true ) );
+	exit( 1 );
+}
+PHP
+if php "$dir/read.php" "$wp"; then
+	echo "ok     Datenschutz: Angaben aus vorhandenen Seiten"
+else
+	echo "FEHLER Datenschutz: Angaben aus vorhandenen Seiten"
+	fail=1
+fi
 if php "$dir/legal.php" "$wp"; then
 	echo "ok     Datenschutz: Rechtstexte als Entwurf"
 else

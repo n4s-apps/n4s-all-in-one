@@ -194,7 +194,7 @@ function n4s_legal_missing( $doc = '' ) {
 /** Zustand der Texte: zuletzt angelegte Entwürfe und die Dienste, die der Datenschutztext kennt. */
 function n4s_legal_state() {
 	$s = get_option( 'n4s_legal_state', array() );
-	return array_merge( array( 'privacy' => 0, 'imprint' => 0, 'time' => 0, 'keys' => array() ), is_array( $s ) ? $s : array() );
+	return array_merge( array( 'privacy' => 0, 'imprint' => 0, 'time' => 0, 'keys' => array(), 'page_privacy' => 0, 'page_imprint' => 0, 'check' => array() ), is_array( $s ) ? $s : array() );
 }
 
 /** Dienste, die nach dem Erstellen der Datenschutzerklärung dazugekommen sind. */
@@ -541,6 +541,14 @@ add_action(
 			$s['keys'] = array_keys( n4s_consent_active( true ) );
 			update_option( 'n4s_legal_state', $s, false );
 			n4s_apps_notice( 'success', n4s_t( 'Als ergänzt vermerkt.', 'Marked as added.' ) );
+		} elseif ( 'check' === $doc ) { // vorhandene Datenschutzerklärung abgleichen
+			$id = n4s_legal_find_page( 'privacy' );
+			if ( ! $id || ! n4s_legal_check( $id ) ) {
+				n4s_apps_notice( 'error', n4s_t( 'Die Seite enthält keinen lesbaren Text.', 'The page contains no readable text.' ) );
+			} else {
+				$miss = n4s_legal_unmentioned();
+				n4s_apps_notice( 'success', $miss ? n4s_t( 'In der Datenschutzerklärung fehlen: ', 'Missing in the privacy policy: ' ) . implode( ', ', wp_list_pluck( $miss, 'name' ) ) . '.' : n4s_t( 'Alle gefundenen Dienste sind in der Datenschutzerklärung genannt.', 'All services found are mentioned in the privacy policy.' ) );
+			}
 		} elseif ( in_array( $doc, array( 'privacy', 'imprint' ), true ) ) {
 			$id = n4s_legal_create( $doc );
 			if ( is_wp_error( $id ) ) {
@@ -554,6 +562,15 @@ add_action(
 );
 
 /* ------------------------------------------------------------------ Karte und Dialog */
+
+/** Textbausteine zu Diensten zum Aufklappen und Kopieren (leer ohne Dienste). */
+function n4s_legal_modules( array $services ) {
+	$html = '';
+	foreach ( $services as $k => $v ) {
+		$html .= n4s_legal_service( $k, $v );
+	}
+	return '' === $html ? '' : '<details><summary>' . esc_html( n4s_t( 'Textbaustein zum Kopieren', 'Text module to copy' ) ) . '</summary><div class="n4s-legal-text">' . wp_kses_post( $html ) . '</div></details>';
+}
 
 /** Karte „Rechtstexte“ (im Einstellungsformular; die Buttons gehören zu den Formularen aus n4s_legal_dialog()). */
 function n4s_legal_card() {
@@ -578,19 +595,52 @@ function n4s_legal_card() {
 		}
 		n4s_apps_ui_row( $label, $info . ' ' . n4s_t( 'Legt immer eine neue Seite als Entwurf an, vorhandene Seiten bleiben unverändert.', 'Always creates a new page as a draft, existing pages remain unchanged.' ), '<button type="submit" class="button" form="n4s-legal-create" name="doc" value="' . esc_attr( $doc ) . '">' . esc_html( n4s_t( 'Entwurf anlegen', 'Create draft' ) ) . '</button>' . $link );
 	}
-	if ( $new ) {
-		$html = '';
-		foreach ( $new as $k => $v ) {
-			$html .= n4s_legal_service( $k, $v );
+	$page = n4s_legal_find_page( 'privacy' );
+	$gap  = array();
+	if ( $page ) {
+		$c    = (int) ( isset( $s['check']['id'] ) ? $s['check']['id'] : 0 ) === $page ? $s['check'] : array();
+		$gap  = $c ? n4s_legal_unmentioned() : array();
+		$text = n4s_t( 'Prüft, ob alle gefundenen Dienste in Ihrer Datenschutzerklärung genannt sind.', 'Checks whether all services found are mentioned in your privacy policy.' );
+		if ( $gap ) {
+			$text = n4s_t( 'Es fehlen: ', 'Missing: ' ) . implode( ', ', wp_list_pluck( $gap, 'name' ) ) . '.';
+		} elseif ( $c ) {
+			$text = n4s_t( 'Alle gefundenen Dienste sind genannt. Ob die Angaben stimmen, prüft n4s nicht.', 'All services found are mentioned. n4s does not check whether the information is correct.' );
 		}
+		$text .= ' ' . sprintf( n4s_t( 'Seite: „%s“', 'Page: "%s"' ), get_the_title( $page ) ) . ( $c ? ', ' . n4s_t( 'Stand ', 'as of ' ) . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $c['time'] ) : '' ) . '.';
+		n4s_apps_ui_row( n4s_t( 'Abgleich mit der vorhandenen Datenschutzerklärung', 'Comparison with the existing privacy policy' ), $text, '<button type="submit" class="button" form="n4s-legal-create" name="doc" value="check">' . esc_html( n4s_t( 'Abgleichen', 'Compare' ) ) . '</button>', n4s_legal_modules( $gap ) );
+	}
+	$new = array_diff_key( $new, $gap );
+	if ( $new ) {
 		n4s_apps_ui_row(
 			n4s_t( 'Neue Dienste seit dem letzten Entwurf', 'New services since the last draft' ),
 			implode( ', ', wp_list_pluck( $new, 'name' ) ) . '. ' . n4s_t( 'Ergänzen Sie Ihre Datenschutzerklärung mit dem Textbaustein oder legen Sie einen neuen Entwurf an.', 'Add the text module to your privacy policy or create a new draft.' ),
 			'<button type="submit" class="button" form="n4s-legal-create" name="doc" value="done">' . esc_html( n4s_t( 'Ist ergänzt', 'Added' ) ) . '</button>',
-			'<details><summary>' . esc_html( n4s_t( 'Textbaustein zum Kopieren', 'Text module to copy' ) ) . '</summary><div class="n4s-legal-text">' . wp_kses_post( $html ) . '</div></details>'
+			n4s_legal_modules( $new )
 		);
 	}
 	echo '</div>';
+}
+
+/** Kasten im ersten Schritt: Angaben aus vorhandenen Seiten übernehmen. */
+function n4s_legal_read_box() {
+	$sel = function ( $doc, $label ) {
+		return '<label>' . esc_html( $label ) . wp_dropdown_pages(
+			array(
+				'echo'              => 0,
+				'id'                => 'n4s-lr-' . $doc,
+				'name'              => '',
+				'selected'          => n4s_legal_find_page( $doc ), // phpcs:ignore WordPress.Security.EscapeOutput
+				'show_option_none'  => esc_html( n4s_t( 'Keine Seite', 'No page' ) ),
+				'option_none_value' => 0,
+			)
+		) . '</label>';
+	};
+	if ( ! get_pages( array( 'number' => 1 ) ) ) {
+		return;
+	}
+	echo '<div class="n4s-lr" data-nonce="' . esc_attr( wp_create_nonce( 'n4s_legal_read' ) ) . '"><b>' . esc_html( n4s_t( 'Schon ein Impressum oder eine Datenschutzerklärung?', 'Already have a legal notice or privacy policy?' ) ) . '</b><div>'
+		. $sel( 'imprint', n4s_t( 'Impressum', 'Legal notice' ) ) . $sel( 'privacy', n4s_t( 'Datenschutzerklärung', 'Privacy policy' ) ) // phpcs:ignore WordPress.Security.EscapeOutput
+		. '</div><button type="button" class="button" data-a="read">' . esc_html( n4s_t( 'Aus vorhandenen Seiten übernehmen', 'Take from existing pages' ) ) . '</button><p role="status" aria-live="polite">' . esc_html( n4s_t( 'Füllt nur leere Felder. Die Seiten bleiben unverändert.', 'Only fills empty fields. The pages remain unchanged.' ) ) . '</p></div>';
 }
 
 /** Dialog mit den Fragen in Schritten und die Formulare zur Karte. Nach dem Einstellungsformular ausgeben. */
@@ -604,16 +654,19 @@ function n4s_legal_dialog() {
 		. '#n4s-legal-dlg{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 80px);padding:0;border:0;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);color:#1d2327}#n4s-legal-dlg::backdrop{background:rgba(12,14,16,.5)}#n4s-legal-dlg form{display:flex;flex-direction:column;max-height:calc(100vh - 80px)}'
 		. '#n4s-legal-dlg header{padding:18px 22px 12px;border-bottom:1px solid #e3e6ee}#n4s-legal-dlg header h3{margin:0;font-size:18px}#n4s-legal-dlg header small{color:#5b6172}#n4s-legal-dlg .n4s-ls{flex:1 1 auto;min-height:0;overflow:auto;padding:14px 22px}#n4s-legal-dlg .n4s-ls[hidden]{display:none}'
 		. '#n4s-legal-dlg .n4s-lf{margin:0 0 14px}#n4s-legal-dlg .n4s-lf label{display:block;font-weight:600;margin:0 0 4px}#n4s-legal-dlg .n4s-lf.n4s-lc label{display:flex;gap:10px;align-items:center}#n4s-legal-dlg .n4s-lf small{display:block;margin:3px 0 0;color:#5b6172}#n4s-legal-dlg .n4s-lf input:not([type=checkbox]),#n4s-legal-dlg .n4s-lf select,#n4s-legal-dlg .n4s-lf textarea{width:100%;max-width:none;box-sizing:border-box;border:1px solid #cdd2de;border-radius:8px;min-height:36px}#n4s-legal-dlg .n4s-miss label:after{content:attr(data-miss);margin-left:8px;color:#b32d2e;font-weight:400;font-size:12px}'
-		. '#n4s-legal-dlg footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 22px 16px;border-top:1px solid #e3e6ee}#n4s-legal-dlg footer small{flex:1 1 100%;color:#5b6172}</style>';
+		. '.n4s-lr{margin:0 0 18px;padding:12px 14px;background:#f4f6fa;border-radius:10px}.n4s-lr>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0 10px}.n4s-lr label{display:block;font-size:12px;color:#5b6172}.n4s-lr select{display:block;width:100%;max-width:none;margin-top:3px;border:1px solid #cdd2de;border-radius:8px;min-height:36px}.n4s-lr p{margin:8px 0 0;font-size:12px;color:#5b6172}.n4s-lr p.err{color:#b32d2e}#n4s-legal-dlg .n4s-took label:after{content:attr(data-took);margin-left:8px;color:#7a5200;font-weight:400;font-size:12px}#n4s-legal-dlg .n4s-took input:not([type=checkbox]),#n4s-legal-dlg .n4s-took select,#n4s-legal-dlg .n4s-took textarea{background:#fff8e5;border-color:#e0b84c}#n4s-legal-dlg footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 22px 16px;border-top:1px solid #e3e6ee}#n4s-legal-dlg footer small{flex:1 1 100%;color:#5b6172}</style>';
 	echo '<dialog id="n4s-legal-dlg" aria-labelledby="n4s-legal-h">';
 	n4s_apps_form_head( 'n4s_legal_save', false, '' );
 	echo '<header><small></small><h3 id="n4s-legal-h"></h3></header>';
 	foreach ( $steps as $i => $s ) {
 		echo '<div class="n4s-ls" data-title="' . esc_attr( $s[0] ) . '"' . ( $i ? ' hidden' : '' ) . '>';
+		if ( ! $i ) {
+			n4s_legal_read_box();
+		}
 		foreach ( $s[1] as $k => $f ) {
 			$id   = 'n4s-l-' . $k;
 			$name = 'name="l[' . esc_attr( $k ) . ']" id="' . esc_attr( $id ) . '"';
-			$lab  = '<label for="' . esc_attr( $id ) . '" data-miss="' . esc_attr( n4s_t( 'fehlt noch', 'missing' ) ) . '">';
+			$lab  = '<label for="' . esc_attr( $id ) . '" data-miss="' . esc_attr( n4s_t( 'fehlt noch', 'missing' ) ) . '" data-took="' . esc_attr( n4s_t( 'übernommen, bitte prüfen', 'taken over, please check' ) ) . '">';
 			$hint = '' !== $f[1] ? '<small>' . esc_html( $f[1] ) . '</small>' : '';
 			echo '<div class="n4s-lf' . ( 'check' === $f[2] ? ' n4s-lc' : '' ) . ( isset( $miss[ $k ] ) ? ' n4s-miss' : '' ) . '">';
 			// phpcs:disable WordPress.Security.EscapeOutput -- Teile sind oben maskiert.
@@ -642,5 +695,8 @@ function n4s_legal_dialog() {
 		. '[].forEach.call(document.querySelectorAll(".n4s-legal-open"),function(o){o.addEventListener("click",function(){var i=0;st.some(function(s,j){if(s.querySelector(".n4s-miss")){i=j;return true}});d.showModal();show(i)})});'
 		. 'b("next").addEventListener("click",function(){show(n+1)});b("back").addEventListener("click",function(){show(n-1)});b("close").addEventListener("click",function(){d.close()});'
 		. 'd.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();if(n<st.length-1)show(n+1);else d.querySelector("form").requestSubmit()}});'
-		. 'd.addEventListener("invalid",function(e){st.forEach(function(s,j){if(s.contains(e.target)&&j!==n)show(j)})},true)})();</script>';
+		. 'd.addEventListener("invalid",function(e){st.forEach(function(s,j){if(s.contains(e.target)&&j!==n)show(j)})},true);'
+		. 'var r=b("read"),M=' . wp_json_encode( array( n4s_t( 'Seiten werden gelesen …', 'Reading pages …' ), n4s_t( '%d Angaben übernommen. Bitte in allen Schritten prüfen und dann speichern.', '%d details taken over. Please check them in all steps and then save.' ), n4s_t( 'Keine neuen Angaben gefunden. Bereits ausgefüllte Felder bleiben unverändert.', 'No new details found. Fields already filled in remain unchanged.' ), n4s_t( 'Das Lesen ist fehlgeschlagen. Bitte erneut versuchen.', 'Reading failed. Please try again.' ), n4s_t( '1 Angabe übernommen. Bitte prüfen und dann speichern.', '1 detail taken over. Please check it and then save.' ) ) ) . ';'
+		. 'if(r)r.addEventListener("click",function(){var x=r.parentNode,p=x.querySelector("p"),f=new FormData();function say(t,e){p.textContent=t;p.className=e?"err":""}f.append("action","n4s_legal_read");f.append("_ajax_nonce",x.dataset.nonce);["imprint","privacy"].forEach(function(k){f.append(k,document.getElementById("n4s-lr-"+k).value)});r.disabled=true;say(M[0]);'
+		. 'fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(a){return a.json()}).then(function(j){if(!j.success){say(j.data||M[3],1);return}var c=0;Object.keys(j.data.fields).forEach(function(k){var e=document.getElementById("n4s-l-"+k),v=j.data.fields[k];if(!e)return;if(e.type==="checkbox"){if(e.checked)return;e.checked=true}else{if(e.value.trim())return;e.value=v;if(!e.value)return}c++;var w=e.closest(".n4s-lf");w.classList.remove("n4s-miss");w.classList.add("n4s-took");e.addEventListener("input",function(){w.classList.remove("n4s-took")},{once:true})});say((c>1?M[1].replace("%d",c):c?M[4]:M[2])+(j.data.note?" "+j.data.note:""))}).catch(function(){say(M[3],1)}).then(function(){r.disabled=false})})})();</script>';
 }
