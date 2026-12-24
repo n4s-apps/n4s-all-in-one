@@ -56,7 +56,7 @@ function n4s_consent_apply( array $in ) {
 		$o['log_days'] = max( 1, min( 3650, (int) $in['log_days'] ) );
 	}
 	if ( isset( $in['logo'] ) ) {
-		$o['logo'] = wp_attachment_is_image( (int) $in['logo'] ) ? (int) $in['logo'] : 0;
+		$o['logo'] = (int) $in['logo'] < 0 ? -1 : ( wp_attachment_is_image( (int) $in['logo'] ) ? (int) $in['logo'] : 0 ); // -1 = Logo der Website
 	}
 	if ( isset( $in['color'] ) ) {
 		$o['color'] = n4s_login_hex( (string) $in['color'] );
@@ -363,7 +363,7 @@ function n4s_consent_card() {
 	);
 	n4s_apps_ui_row(
 		n4s_t( 'Logo (freiwillig)', 'Logo (optional)' ),
-		n4s_t( 'Erscheint neben der Überschrift.', 'Appears next to the heading.' ),
+		n4s_t( 'Erscheint neben der Überschrift. „Logo der Website“ zeigt das Logo aus dem Kopf der Seite und ändert sich mit ihm.', 'Appears next to the heading. "Website logo" shows the logo from the header of the page and changes with it.' ),
 		'',
 		'<div class="n4s-pv-in">' . n4s_consent_logo_picker( $o['logo'] ) . '</div>'
 	);
@@ -418,10 +418,16 @@ function n4s_consent_card() {
 	echo '<p class="description" style="margin-top:14px">' . esc_html( n4s_t( 'Das ist ein Hilfsmittel, keine Rechtsberatung: Datenschutzerklärung und Einstellungen müssen zu den tatsächlich genutzten Diensten passen.', 'This is a tool, not legal advice: the privacy policy and settings must match the services actually used.' ) ) . '</p>';
 }
 
-/** Bildauswahl aus der Mediathek (wie im Tab SEO, das eine eigene Funktion ist und aus sein kann). */
+/** Auswahl des Logos: Logo der Website (-1), Bild aus der Mediathek (ID) oder keins (0). */
 function n4s_consent_logo_picker( $id ) {
 	wp_enqueue_media();
-	$url = $id ? wp_get_attachment_image_url( $id, 'medium' ) : '';
-	return '<span id="n4s-clogo" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap" data-title="' . esc_attr( n4s_t( 'Logo auswählen', 'Choose logo' ) ) . '" data-button="' . esc_attr( n4s_t( 'Dieses Bild verwenden', 'Use this image' ) ) . '"><img src="' . esc_url( (string) $url ) . '" alt="" style="max-width:130px;max-height:48px;' . ( $url ? '' : 'display:none' ) . '"><input type="hidden" name="logo" value="' . esc_attr( $id ) . '"><button type="button" class="button" data-a="pick">' . esc_html( n4s_t( 'Bild auswählen', 'Choose image' ) ) . '</button><button type="button" class="button-link" data-a="clear"' . ( $url ? '' : ' style="display:none"' ) . '>' . esc_html( n4s_t( 'Entfernen', 'Remove' ) ) . '</button></span>'
-		. '<script>(function(){var b=document.getElementById("n4s-clogo"),i=b.querySelector("img"),v=b.querySelector("input"),c=b.querySelector("[data-a=clear]");function set(id,u){v.value=id;i.src=u;i.style.display=c.style.display=u?"":"none"}c.addEventListener("click",function(){set(0,"")});b.querySelector("[data-a=pick]").addEventListener("click",function(){if(!window.wp||!wp.media)return;var f=wp.media({title:b.dataset.title,button:{text:b.dataset.button},library:{type:"image"},multiple:false});f.on("select",function(){var a=f.state().get("selection").first().toJSON();set(a.id,a.sizes&&a.sizes.medium?a.sizes.medium.url:a.url)});f.open()})})();</script>';
+	$site = n4s_login_logo();
+	$url  = $id > 0 ? (string) wp_get_attachment_image_url( $id, 'medium' ) : ( $id < 0 ? $site : '' );
+	$btn  = function ( $a, $label, $class = 'button', $show = true ) {
+		return '<button type="button" class="' . esc_attr( $class ) . '" data-a="' . esc_attr( $a ) . '"' . ( $show ? '' : ' style="display:none"' ) . '>' . esc_html( $label ) . '</button>';
+	};
+	return '<span id="n4s-clogo" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap" data-site="' . esc_url( $site ) . '" data-title="' . esc_attr( n4s_t( 'Logo auswählen', 'Choose logo' ) ) . '" data-button="' . esc_attr( n4s_t( 'Dieses Bild verwenden', 'Use this image' ) ) . '">'
+		. '<img src="' . esc_url( $url ) . '" alt="" style="max-width:130px;max-height:48px;' . ( $url ? '' : 'display:none' ) . '"><b data-a="name"' . ( $id < 0 ? '' : ' style="display:none"' ) . '>' . esc_html( n4s_t( 'Logo der Website', 'Website logo' ) ) . '</b><input type="hidden" name="logo" value="' . esc_attr( $id ) . '">'
+		. $btn( 'site', n4s_t( 'Logo der Website verwenden', 'Use website logo' ), 'button', $id >= 0 ) . $btn( 'pick', n4s_t( 'Bild auswählen', 'Choose image' ) ) . $btn( 'clear', n4s_t( 'Entfernen', 'Remove' ), 'button-link', 0 !== $id ) . '</span>'
+		. '<script>(function(){var b=document.getElementById("n4s-clogo"),i=b.querySelector("img"),v=b.querySelector("input");function q(a){return b.querySelector("[data-a="+a+"]")}function vis(e,on){e.style.display=on?"":"none"}function set(id,u){v.value=id;i.src=u;vis(i,u);vis(q("clear"),id);vis(q("name"),id<0);vis(q("site"),id>=0)}q("clear").addEventListener("click",function(){set(0,"")});q("site").addEventListener("click",function(){set(-1,b.dataset.site)});q("pick").addEventListener("click",function(){if(!window.wp||!wp.media)return;var f=wp.media({title:b.dataset.title,button:{text:b.dataset.button},library:{type:"image"},multiple:false});f.on("select",function(){var a=f.state().get("selection").first().toJSON();set(a.id,a.sizes&&a.sizes.medium?a.sizes.medium.url:a.url)});f.open()})})();</script>';
 }
