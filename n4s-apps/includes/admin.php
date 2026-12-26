@@ -759,6 +759,9 @@ add_action(
 /* ----------------------------------------------------------------- Seite */
 
 function n4s_apps_form_head( $action, $multipart = false, $style = 'display:inline', $attrs = '' ) {
+	if ( false !== strpos( $attrs, 'data-n4s-warn' ) ) {
+		n4s_apps_unsaved_script();
+	}
 	echo '<form method="post"' . ( $multipart ? ' enctype="multipart/form-data"' : '' ) . ( $attrs ? ' ' . $attrs : '' ) . ' action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="' . esc_attr( $style ) . '">';
 	echo '<input type="hidden" name="action" value="' . esc_attr( $action ) . '">';
 	echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( $action ) ) . '">';
@@ -1059,11 +1062,13 @@ function n4s_apps_unsaved_script() {
 	$msg  = n4s_t( 'Es gibt nicht gespeicherte Änderungen. Seite wirklich verlassen?', 'There are unsaved changes. Really leave this page?' );
 	$hint = n4s_t( 'Nicht gespeicherte Änderungen – bitte unten „Speichern“ wählen.', 'Unsaved changes – please click "Save" below.' );
 	echo '<style>.n4s-unsaved{display:none;position:sticky;top:40px;z-index:99990;margin:8px 0;padding:8px 12px;background:#fcf3cf;border:1px solid #dba617;border-left-width:4px;border-radius:3px;max-width:900px}.n4s-unsaved.on{display:block}</style>';
-	echo '<script>(function(){var M=' . wp_json_encode( $msg ) . ',H=' . wp_json_encode( $hint ) . ',d=false,b=null;'
-		. 'function mark(e){var f=e.target.closest&&e.target.closest("form[data-n4s-warn]");if(!f)return;d=true;if(!b){b=document.createElement("div");b.className="n4s-unsaved on";b.setAttribute("role","status");b.textContent=H;f.parentNode.insertBefore(b,f)}b.classList.add("on")}'
-		. 'document.addEventListener("input",mark);document.addEventListener("change",mark);'
-		. 'document.addEventListener("submit",function(e){if(e.target.matches&&e.target.matches("form[data-n4s-warn]"))d=false});'
-		. 'window.addEventListener("beforeunload",function(e){if(!d)return;e.preventDefault();e.returnValue=M;return M})})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Skript aus festen Texten, Werte per wp_json_encode.
+	// Nur Felder mit Namen zählen (andere werden nicht gespeichert). Je Formular gemerkt: Wer ein anderes Formular der Seite abschickt, wird ebenfalls gewarnt.
+	echo '<script>(function(){var M=' . wp_json_encode( $msg ) . ',H=' . wp_json_encode( $hint ) . ',d=new Set(),b=null,u=false;'
+		. 'function mark(e){var t=e.target,f=t&&t.form;if(!f||!t.name||!f.matches("form[data-n4s-warn]")||t.matches(".n4s-auto input[type=checkbox]"))return;d.add(f);if(f.closest("dialog"))return;if(!b){b=document.createElement("div");b.className="n4s-unsaved on";b.setAttribute("role","status");b.textContent=H;f.parentNode.insertBefore(b,f)}b.classList.add("on")}'
+		. '["pointerdown","keydown"].forEach(function(k){document.addEventListener(k,function(){u=true},true)});'
+		. 'document.addEventListener("input",mark);document.addEventListener("change",mark);if(window.jQuery)jQuery(document).on("change irischange",function(e){if(u)mark(e)});' // Farbwähler von WordPress melden sich nur über jQuery
+		. 'document.addEventListener("submit",function(e){if(!e.defaultPrevented)d.delete(e.target)});'
+		. 'window.addEventListener("beforeunload",function(e){if(!d.size)return;e.preventDefault();e.returnValue=M;return M})})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Skript aus festen Texten, Werte per wp_json_encode.
 }
 
 /** Alle Funktionen: Schlüssel => [ Titel, Beschreibung ]. */
