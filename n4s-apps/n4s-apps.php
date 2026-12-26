@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: Sicherheit, Backup, SEO, Datenschutz, Wartungsmodus, Menüs und Farben, Snippets, Medien-Werkzeuge und KI-Anbindung in einem Plugin. Jede Funktion ist einzeln schaltbar, dazu lassen sich Module aus einem Katalog ergänzen.
- * Version: 2.82.0
+ * Version: 2.82.1
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.82.0' );
+define( 'N4S_APPS_VERSION', '2.82.1' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -164,7 +164,35 @@ function n4s_apps_activity( $text, $by = null ) {
 	update_option( 'n4s_apps_activity', array_slice( $log, 0, 100 ), false );
 }
 
-/** Seiten des Untermenüs „n4s“ in der Admin-Leiste: im Admin-Bereich alle Tabs, auf der Website die festen Tabs (Admin-Seiten laden dort nicht). */
+/** Schlüssel der festen Tabs des Menüs „All in One“ (alles andere aus dem Filter n4s_apps_tabs sind Apps). */
+function n4s_apps_core_tab_keys() {
+	return array( 'overview', 'features', 'apps', 'security', 'snippets', 'theme', 'backup', 'consent', 'ki', 'maintenance', 'seo', 'admin' );
+}
+
+/**
+ * Zusätzliche Tabs, die Apps oder Erweiterungen einhängen (Filter n4s_apps_tabs):
+ * add_filter( 'n4s_apps_tabs', function ( $t ) { $t['admin'] = array( 'page' => 'n4s-admin', 'label' => 'Admin', 'render' => 'meine_funktion' ); return $t; } );
+ * Hier und nicht in admin.php, weil die Admin-Leiste auf der Website dieselben Tabs zeigt.
+ */
+function n4s_apps_extra_tabs() {
+	$out = array();
+	foreach ( (array) apply_filters( 'n4s_apps_tabs', array() ) as $k => $t ) {
+		$k = sanitize_key( $k );
+		if ( $k && ! in_array( $k, array( 'overview', 'features', 'apps', 'security', 'snippets' ), true ) && is_array( $t ) && ! empty( $t['page'] ) && ! empty( $t['label'] ) && ! empty( $t['render'] ) && is_callable( $t['render'] ) ) {
+			// Gruppe: feste n4s-Tabs bleiben im Menü Plugin, Apps kommen ins Menü „n4s Module“ (überschreibbar mit 'menu' => 'plugin'|'apps').
+			$grp = ( isset( $t['menu'] ) && in_array( $t['menu'], array( 'plugin', 'apps' ), true ) ) ? $t['menu'] : ( in_array( $k, n4s_apps_core_tab_keys(), true ) ? 'plugin' : 'apps' );
+			$out[ $k ] = array(
+				'page'   => sanitize_key( $t['page'] ),
+				'label'  => (string) $t['label'],
+				'render' => $t['render'],
+				'group'  => $grp,
+			);
+		}
+	}
+	return $out;
+}
+
+/** Seiten des Untermenüs „n4s All in One“ in der Admin-Leiste. Auf der Website lädt admin.php nicht, dort werden die festen Tabs hier zusammengestellt. */
 function n4s_apps_bar_tabs() {
 	if ( function_exists( 'n4s_apps_tabs_list' ) ) {
 		return n4s_apps_tabs_list( current_user_can( 'manage_options' ), true );
@@ -194,8 +222,22 @@ function n4s_apps_bar_tabs() {
 	if ( n4s_feature_on( 'consent' ) ) {
 		$t['consent'] = array( 'n4s-consent', n4s_t( 'Datenschutz', 'Privacy' ), 'manage_options' );
 	}
+	if ( n4s_feature_on( 'mcp' ) ) {
+		$t['ki'] = array( 'n4s-ki', 'KI', 'manage_options' );
+	}
 	$t['theme'] = array( 'n4s-theme', 'Customize', 'manage_options' );
-	return $t;
+	return $t + n4s_apps_bar_extra_tabs( 'plugin' );
+}
+
+/** Eingehängte Tabs einer Gruppe ('plugin' oder 'apps') für die Admin-Leiste: Schlüssel => [ Seite, Beschriftung, Recht ]. */
+function n4s_apps_bar_extra_tabs( $group ) {
+	$out = array();
+	foreach ( n4s_apps_extra_tabs() as $k => $x ) {
+		if ( $group === $x['group'] ) {
+			$out[ $k ] = array( $x['page'], $x['label'], 'manage_options' );
+		}
+	}
+	return $out;
 }
 
 /**
@@ -360,8 +402,8 @@ add_action(
 				)
 			);
 		}
-		// Apps mit Tab: eigener Eintrag „n4s Module“ (nur im Admin-Bereich verfügbar, dort laden die Tabs).
-		$apps = function_exists( 'n4s_apps_tabs_list' ) ? n4s_apps_tabs_list( current_user_can( 'manage_options' ), true, 'apps' ) : array();
+		// Module mit Tab: eigener Eintrag „n4s Module“, im Admin-Bereich und auf der Website (nur Administratoren, wie die Tabs selbst).
+		$apps = current_user_can( 'manage_options' ) ? n4s_apps_bar_extra_tabs( 'apps' ) : array();
 		if ( $apps ) {
 			$first = reset( $apps );
 			$bar->add_node(
@@ -373,16 +415,14 @@ add_action(
 				)
 			);
 			foreach ( $apps as $k => $t ) {
-				if ( current_user_can( $t[2] ) ) {
-					$bar->add_node(
-						array(
-							'id'     => 'n4s-apps-menu-' . sanitize_key( $k ),
-							'parent' => 'n4s-apps-menu',
-							'title'  => esc_html( $t[1] ),
-							'href'   => admin_url( 'admin.php?page=' . $t[0] ),
-						)
-					);
-				}
+				$bar->add_node(
+					array(
+						'id'     => 'n4s-apps-menu-' . sanitize_key( $k ),
+						'parent' => 'n4s-apps-menu',
+						'title'  => esc_html( $t[1] ),
+						'href'   => admin_url( 'admin.php?page=' . $t[0] ),
+					)
+				);
 			}
 		}
 	},

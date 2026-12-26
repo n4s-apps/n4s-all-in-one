@@ -78,6 +78,7 @@ cat > "$wp/wp-content/n4s-apps-data/apps/skripttest.php" <<'PHP'
 <?php
 /** App Name: Skripttest */
 defined( 'ABSPATH' ) || exit;
+add_filter( 'n4s_apps_tabs', function ( $t ) { $t['skripttest'] = array( 'page' => 'n4s-skripttest', 'label' => 'Skripttest', 'render' => '__return_empty_string' ); return $t; } );
 n4s_register_app( 'skripttest', function () { return '<p>Skripttest</p><script>if(1<2&&3>2){window.n4sSkripttest=1}</script>'; } );
 PHP
 cat > "$dir/seite.php" <<'PHP'
@@ -93,6 +94,15 @@ else
 	echo "FEHLER Modul-Skript mit Block-Theme fehlt oder wurde verändert"
 	fail=1
 fi
+# Admin-Leiste: „n4s Module“ und alle festen Tabs stehen im Dropdown des Seitennamens, im Dashboard und auf der Website.
+for u in "$url/wp-admin/index.php" "$url/"; do
+	get "$u" >/dev/null
+	miss=""
+	for need in n4s-apps-menu n4s-apps-menu-skripttest n4s-menu $(for k in overview features apps security snippets theme backup consent ki maintenance seo; do echo "n4s-menu-$k"; done); do
+		grep -qE "id=['\"]wp-admin-bar-$need['\"]" "$dir/out.html" || miss="$miss $need"
+	done
+	if [ -z "$miss" ]; then echo "ok     Admin-Leiste $u"; else echo "FEHLER Admin-Leiste $u: es fehlt$miss"; fail=1; fi
+done
 # Datenschutz: Der Scanner findet einen bekannten Dienst, danach blockiert die Seite ihn und liefert das Cookie-Banner aus.
 cat > "$dir/scan.php" <<'PHP'
 <?php
