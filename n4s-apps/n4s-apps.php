@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: Sicherheit, Backup, SEO, Datenschutz, Wartungsmodus, Menüs und Farben, Snippets, Medien-Werkzeuge und KI-Anbindung in einem Plugin. Jede Funktion ist einzeln schaltbar, dazu lassen sich Module aus einem Katalog ergänzen.
- * Version: 2.80.0
+ * Version: 2.81.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.80.0' );
+define( 'N4S_APPS_VERSION', '2.81.0' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );

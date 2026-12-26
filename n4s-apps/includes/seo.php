@@ -419,7 +419,7 @@ function n4s_seo_image_picker( $name, $id ) {
 		$script = true;
 		wp_enqueue_media();
 		$out .= '<style>.n4s-seo-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.n4s-seo-thumb{width:96px;height:56px;border:1px dashed #c3c8d4;border-radius:6px;background:#f6f7f9 center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}.n4s-seo-thumb:empty:before{content:"\1F5BC";color:#a0a6b5;font-size:20px}.n4s-seo-thumb img{width:100%;height:100%;object-fit:cover;display:block}.n4s-seo-btns{display:inline-flex;align-items:center;gap:10px}#n4s-seo .n4s-seo-thumb{width:100%;height:110px}#n4s-seo .n4s-seo-pick{display:block}#n4s-seo .n4s-seo-btns{margin-top:6px}</style>';
-		$out .= '<script>(function(){function init(){document.addEventListener("click",function(e){var c=e.target.closest(".n4s-seo-choose"),x=e.target.closest(".n4s-seo-clear");if(!c&&!x)return;e.preventDefault();var box=(c||x).closest(".n4s-seo-pick"),inp=box.querySelector("input[type=hidden]"),th=box.querySelector(".n4s-seo-thumb"),cl=box.querySelector(".n4s-seo-clear");if(x){inp.value="";th.innerHTML="";cl.style.display="none";return}if(!window.wp||!wp.media){return}var f=wp.media({title:box.dataset.title,button:{text:box.dataset.button},library:{type:"image"},multiple:false});f.on("select",function(){var a=f.state().get("selection").first().toJSON(),u=(a.sizes&&a.sizes.medium?a.sizes.medium.url:a.url);inp.value=a.id;th.innerHTML="";var i=document.createElement("img");i.src=u;i.alt="";th.appendChild(i);cl.style.display=""});f.open()})}init()})();</script>';
+		$out .= '<script>(function(){function init(){document.addEventListener("click",function(e){var c=e.target.closest(".n4s-seo-choose"),x=e.target.closest(".n4s-seo-clear");if(!c&&!x)return;e.preventDefault();var box=(c||x).closest(".n4s-seo-pick"),inp=box.querySelector("input[type=hidden]"),th=box.querySelector(".n4s-seo-thumb"),cl=box.querySelector(".n4s-seo-clear");if(x){inp.value="";inp.dispatchEvent(new Event("change",{bubbles:true}));th.innerHTML="";cl.style.display="none";return}if(!window.wp||!wp.media){return}var f=wp.media({title:box.dataset.title,button:{text:box.dataset.button},library:{type:"image"},multiple:false});f.on("select",function(){var a=f.state().get("selection").first().toJSON(),u=(a.sizes&&a.sizes.medium?a.sizes.medium.url:a.url);inp.value=a.id;inp.dispatchEvent(new Event("change",{bubbles:true}));th.innerHTML="";var i=document.createElement("img");i.src=u;i.alt="";th.appendChild(i);cl.style.display=""});f.open()})}init()})();</script>';
 	}
 	return $out;
 }
@@ -561,7 +561,7 @@ function n4s_seo_card() {
 	} else {
 		echo '<p class="n4s-lead">' . esc_html( n4s_t( 'Hier stellen Sie ein, was Suchmaschinen und soziale Netzwerke über Ihre Website als Ganzes erfahren. Titel, Beschreibung, Vorschaubild und „noindex“ einer einzelnen Seite stellen Sie direkt im Seiteneditor ein (Feld „n4s – SEO“ neben dem Text).', 'Here you set what search engines and social networks learn about your website as a whole. Title, description, preview image and "noindex" of a single page are set directly in the page editor (field "n4s – SEO" next to the text).' ) ) . '</p>';
 	}
-	n4s_apps_form_head( 'n4s_seo_save', false, 'display:block' );
+	n4s_apps_form_head( 'n4s_seo_save', false, 'display:block', 'data-n4s-warn' );
 	if ( '' === $eng ) {
 		echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Vorschau beim Teilen', 'Preview when sharing' ) ) . '</h3>';
 		n4s_apps_ui_row(

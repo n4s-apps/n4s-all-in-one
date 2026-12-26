@@ -1214,7 +1214,7 @@ N4SJS;
 			n4s_theme_proposal_cards( n4s_theme_proposals( array_merge( isset( $imp['colors'] ) ? (array) $imp['colors'] : array(), array( 'accent' => $imp['accent'] ) ), $imp['name'] ), n4s_t( 'Vorschläge aus dem ZIP (1 = Farben des ZIP, Farbe 1 = Hauptfarbe)', 'Suggestions from the ZIP (1 = colors of the ZIP, color 1 = main color)' ) );
 		}
 		echo '</div>';
-		echo '<script>jQuery(function($){$(document).on("click",".n4s-prop-apply",function(){var b=$(this),n=b.closest("div").find(".n4s-prop-target").val(),c=JSON.parse(b.attr("data-colors")),k;$("input[name=\'schemes["+n+"][name]\']").val(b.attr("data-name"));for(k in c){var i=$("input[name=\'schemes["+n+"][colors]["+k+"]\']");if(!i.length)continue;i.val(c[k]);if(c[k]){try{i.wpColorPicker("color",c[k])}catch(e){}}else{i.closest(".wp-picker-container").find(".wp-color-result").css("background-color","")}}b.text(b.text().replace(/ ✓$/,"")+" ✓")})})</script>';
+		echo '<script>jQuery(function($){$(document).on("click",".n4s-prop-apply",function(){var b=$(this),n=b.closest("div").find(".n4s-prop-target").val(),c=JSON.parse(b.attr("data-colors")),k;$("input[name=\'schemes["+n+"][name]\']").val(b.attr("data-name")).trigger("change");for(k in c){var i=$("input[name=\'schemes["+n+"][colors]["+k+"]\']");if(!i.length)continue;i.val(c[k]);if(c[k]){try{i.wpColorPicker("color",c[k])}catch(e){}}else{i.closest(".wp-picker-container").find(".wp-color-result").css("background-color","")}}b.text(b.text().replace(/ ✓$/,"")+" ✓")})})</script>';
 	}
 
 	/** Menü-Auswahl (Select) für die Einstellungen. */
@@ -1256,7 +1256,7 @@ N4SJS;
 		$parent = $th->parent() ? $th->parent() : $th;
 		$neve   = 'neve' === strtolower( $parent->get_template() );
 		echo '<p>' . esc_html( n4s_t( 'Aktives Theme: ', 'Active theme: ' ) ) . '<strong>' . esc_html( $th->get( 'Name' ) ) . '</strong>' . ( $neve ? ' – ' . esc_html( n4s_t( 'Neve erkannt: Farbschemen färben auch Kopf- und Fußzeile, die Seitenfelder von Neve werden mitgesteuert.', 'Neve detected: color schemes also color header and footer, and Neve\'s page fields are controlled too.' ) ) : ' – ' . esc_html( n4s_t( 'Farbschemen färben die Seite und, soweit das Theme es zulässt, Kopf- und Fußzeile; die Menü-Funktionen gelten für jedes Theme.', 'Color schemes color the page and, as far as the theme allows, header and footer; the menu features work with any theme.' ) ) ) . '</p>';
-		n4s_apps_form_head( 'n4s_theme_save', false, 'display:block' );
+		n4s_apps_form_head( 'n4s_theme_save', false, 'display:block', 'data-n4s-warn' );
 		$mods = n4s_theme_mods();
 		// Funktionsübersicht: ein-/ausschalten. Darunter ein zweiter Speichern-Button (speichert wie der am Ende).
 		n4s_apps_autosave_script();
