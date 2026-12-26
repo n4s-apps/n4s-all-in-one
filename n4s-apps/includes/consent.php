@@ -48,6 +48,8 @@ function n4s_consent_opt() {
 		'ver'          => isset( $o['ver'] ) ? max( 1, (int) $o['ver'] ) : 1,
 		'custom'       => isset( $o['custom'] ) && is_array( $o['custom'] ) ? $o['custom'] : array(),
 		'fab'          => isset( $o['fab'] ) ? (int) ! empty( $o['fab'] ) : 1,
+		'fab_icon'     => ! empty( $o['fab_icon'] ) ? 1 : 0,
+		'autotext'     => ! empty( $o['autotext'] ) ? 1 : 0,
 		'always'       => ! empty( $o['always'] ) ? 1 : 0,
 		'logo'         => isset( $o['logo'] ) ? (int) $o['logo'] : 0,
 		'color'        => isset( $o['color'] ) ? (string) $o['color'] : '',
@@ -304,12 +306,33 @@ function n4s_consent_colors() {
 	return array( $ac, $on );
 }
 
+/** Adresse des Impressums: eigene Angabe, sonst die gefundene Seite. */
+function n4s_consent_imprint_url() {
+	$o = n4s_consent_opt();
+	if ( '' !== $o['imprint'] ) {
+		return $o['imprint'];
+	}
+	$id = get_transient( 'n4s_imprint_page' );
+	if ( false === $id || ( $id && 'publish' !== get_post_status( (int) $id ) ) ) {
+		$id = n4s_legal_find_page( 'imprint' );
+		set_transient( 'n4s_imprint_page', $id, DAY_IN_SECONDS );
+	}
+	return $id ? (string) get_permalink( (int) $id ) : '';
+}
+add_action(
+	'save_post_page',
+	function () {
+		delete_transient( 'n4s_imprint_page' );
+	}
+);
+
 /** Einstellungen für assets/consent.js. */
 function n4s_consent_config() {
 	$o    = n4s_consent_opt();
 	$def  = n4s_consent_default_texts();
 	$mode = n4s_consent_mode_of_banner();
 	$pol  = '' !== $o['policy'] ? $o['policy'] : (string) get_privacy_policy_url();
+	$imp  = n4s_consent_imprint_url();
 	$list = array();
 	$nec  = array( n4s_t( 'Cookie „n4s_consent“: speichert Ihre Auswahl für 180 Tage', 'Cookie "n4s_consent": stores your choice for 180 days' ) );
 	foreach ( n4s_consent_active( true ) as $s ) {
@@ -336,7 +359,7 @@ function n4s_consent_config() {
 		'show'    => 'none' !== $mode || n4s_consent_preview() ? 1 : 0,
 		'preview' => n4s_consent_preview() ? 1 : 0,
 		'cm'      => (int) $o['consent_mode'],
-		'fab'     => (int) $o['fab'],
+		'fab'     => $o['fab'] ? ( $o['fab_icon'] ? 2 : 1 ) : 0, // 2 = nur Symbol
 		'pos'     => $o['pos'],
 		'color'   => n4s_consent_colors(),
 		'logo'    => $o['logo'] > 0 ? (string) wp_get_attachment_image_url( $o['logo'], 'medium' ) : ( $o['logo'] < 0 ? n4s_login_logo() : '' ),
@@ -348,7 +371,7 @@ function n4s_consent_config() {
 		'cats'    => $cats,
 		'links'   => array_values( array_filter( array(
 			$pol ? array( n4s_t( 'Datenschutzerklärung', 'Privacy policy' ), $pol ) : null,
-			$o['imprint'] ? array( n4s_t( 'Impressum', 'Legal notice' ), $o['imprint'] ) : null,
+			$imp ? array( n4s_t( 'Impressum', 'Legal notice' ), $imp ) : null,
 		) ) ),
 		't'       => array(
 			'all'   => n4s_t( 'Alle akzeptieren', 'Accept all' ),

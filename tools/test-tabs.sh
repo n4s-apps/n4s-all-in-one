@@ -143,6 +143,28 @@ if ( $soll != $i || array( 'host' => 'Hetzner Online GmbH, Gunzenhausen', 'logda
 	exit( 1 );
 }
 PHP
+cat > "$dir/auto.php" <<'PHP'
+<?php
+$_SERVER['HTTP_HOST'] = '127.0.0.1';
+require $argv[1] . '/wp-load.php';
+wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Alles zum Impressum', 'post_content' => 'x' ) );
+$i = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Impressum', 'post_content' => '<p>Angaben gemäß § 5 TMG</p><p>Muster GmbH<br>Weg 9<br>10115 Berlin</p>' ) );
+$d = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Datenschutzerklärung', 'post_content' => '<p>Eigener Text.</p>' ) );
+update_option( 'wp_page_for_privacy_policy', $d );
+n4s_consent_apply( array( 'active' => 1, 'autotext' => 1 ) );
+$c = n4s_legal_compare_imprint( "§ 5 TMG\nMuster GmbH\nWeg 9\n10115 Berlin", array( 'form' => 'gmbh', 'street' => 'Beispielstraße 1' ) + n4s_legal_data() );
+if ( get_permalink( $i ) !== n4s_consent_imprint_url() || array( 'tmg' ) !== $c['old'] || ! isset( $c['differ']['street'] ) || ! in_array( 'mail', $c['missing'], true ) ) {
+	fwrite( STDERR, print_r( $c, true ) );
+	exit( 1 );
+}
+echo $d;
+PHP
+if id="$(php "$dir/auto.php" "$wp")" && get "$url/?page_id=$id" >/dev/null && grep -q 'n4s-legal-auto' "$dir/out.html" && grep -q 'n4s_consent“' "$dir/out.html" && ! grep -q 'Bitte \(ergänzen\|prüfen\)' "$dir/out.html"; then
+	echo "ok     Datenschutz: Impressum finden und abgleichen, automatische Ergänzung"
+else
+	echo "FEHLER Datenschutz: Impressum finden und abgleichen, automatische Ergänzung"
+	fail=1
+fi
 if php "$dir/read.php" "$wp"; then
 	echo "ok     Datenschutz: Angaben aus vorhandenen Seiten"
 else

@@ -194,7 +194,7 @@ function n4s_legal_missing( $doc = '' ) {
 /** Zustand der Texte: zuletzt angelegte Entwürfe und die Dienste, die der Datenschutztext kennt. */
 function n4s_legal_state() {
 	$s = get_option( 'n4s_legal_state', array() );
-	return array_merge( array( 'privacy' => 0, 'imprint' => 0, 'time' => 0, 'keys' => array(), 'page_privacy' => 0, 'page_imprint' => 0, 'check' => array() ), is_array( $s ) ? $s : array() );
+	return array_merge( array( 'privacy' => 0, 'imprint' => 0, 'time' => 0, 'keys' => array(), 'page_privacy' => 0, 'page_imprint' => 0, 'check' => array(), 'check_imprint' => array() ), is_array( $s ) ? $s : array() );
 }
 
 /** Dienste, die nach dem Erstellen der Datenschutzerklärung dazugekommen sind. */
@@ -210,6 +210,9 @@ function n4s_legal_h( $text, $level = 2 ) {
 	return '<!-- wp:heading' . ( 2 === $level ? '' : ' {"level":' . $level . '}' ) . " -->\n<h" . $level . ' class="wp-block-heading">' . esc_html( $text ) . '</h' . $level . ">\n<!-- /wp:heading -->\n\n";
 }
 function n4s_legal_p( $html ) {
+	if ( '' === trim( $html ) ) {
+		return '';
+	}
 	return "<!-- wp:paragraph -->\n<p>" . $html . "</p>\n<!-- /wp:paragraph -->\n\n";
 }
 function n4s_legal_ul( array $items ) {
@@ -219,9 +222,9 @@ function n4s_legal_ul( array $items ) {
 	}
 	return "<!-- wp:list -->\n<ul class=\"wp-block-list\">" . $h . "</ul>\n<!-- /wp:list -->\n\n";
 }
-/** Platzhalter für fehlende Angaben und Prüfpunkte. */
+/** Platzhalter für fehlende Angaben und Prüfpunkte; leer, wenn der Text direkt auf der Website erscheint (n4s_legal_auto). */
 function n4s_legal_todo( $text ) {
-	return '<strong>[' . esc_html( $text ) . ']</strong>';
+	return ! empty( $GLOBALS['n4s_legal_public'] ) ? '' : '<strong>[' . esc_html( $text ) . ']</strong>';
 }
 /** Angabe oder Platzhalter. */
 function n4s_legal_val( array $d, $key, $label ) {
@@ -292,7 +295,8 @@ function n4s_legal_service( $key, array $s ) {
 	} else {
 		$by = n4s_legal_todo( 'Bitte ergänzen: Firma und Land des Anbieters' );
 	}
-	$h .= n4s_legal_p( $by . ' Zweck: ' . ( $i ? esc_html( $i[1] ) : ( 'necessary' === $s['cat'] ? n4s_legal_todo( 'Bitte ergänzen: Zweck' ) : esc_html( $zw[ $cat ] ) ) ) . '. ' . $data[ $cat ] );
+	$for = $i ? esc_html( $i[1] ) : ( 'necessary' === $s['cat'] ? n4s_legal_todo( 'Bitte ergänzen: Zweck' ) : esc_html( $zw[ $cat ] ) );
+	$h  .= n4s_legal_p( trim( $by . ( '' !== $for ? ' Zweck: ' . $for . '. ' : ' ' ) . $data[ $cat ] ) );
 	if ( 'necessary' === $s['cat'] ) {
 		$h .= n4s_legal_p( 'Der Dienst wird ohne Einwilligung geladen, weil er für den Betrieb der Website unbedingt erforderlich ist. Rechtsgrundlagen: Art. 6 Abs. 1 Buchst. f DSGVO und § 25 Abs. 2 Nr. 2 TDDDG. ' . n4s_legal_todo( 'Bitte prüfen: Begründen Sie kurz, warum der Dienst unbedingt nötig ist. Sonst braucht er eine Einwilligung.' ) );
 	} else {
@@ -305,6 +309,21 @@ function n4s_legal_service( $key, array $s ) {
 		$more .= n4s_legal_todo( 'Bitte ergänzen: Speicherdauer und Link zu den Datenschutzhinweisen' );
 	}
 	return $h . n4s_legal_p( $more );
+}
+
+/** Absätze zum Cookie-Banner von n4s und zum Protokoll. */
+function n4s_legal_banner_text() {
+	$co = n4s_consent_opt();
+	$h  = n4s_legal_p( 'Ihre Auswahl im Cookie-Banner speichert das Cookie „n4s_consent“ für 180 Tage. Sie können sie jederzeit ändern oder widerrufen: über „Cookie-Einstellungen“ auf dieser Website oder <a href="#n4s-consent">direkt hier</a>.' );
+	if ( $co['log'] ) {
+		$h .= n4s_legal_p( 'Um Einwilligungen nachweisen zu können (Art. 7 Abs. 1 DSGVO), speichern wir Zeitpunkt, Fassung des Cookie-Banners und Ihre Auswahl, dazu eine Kurzkennung aus IP-Adresse und Browser, die täglich wechselt. Die IP-Adresse selbst speichern wir dabei nicht. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. c DSGVO. Die Einträge löschen wir nach ' . (int) $co['log_days'] . ' Tagen.' );
+	}
+	return $h;
+}
+
+/** Abschnitt zu Drittländern. */
+function n4s_legal_third_text() {
+	return n4s_legal_h( 'Übermittlung in Drittländer' ) . n4s_legal_p( 'Einige Anbieter können Daten außerhalb der Europäischen Union verarbeiten, zum Beispiel in den USA. Besteht für das Land ein Angemessenheitsbeschluss der EU-Kommission, der den Anbieter erfasst, ist er die Grundlage der Übermittlung (Art. 45 DSGVO). Sonst stützen sich die Anbieter in der Regel auf Standardvertragsklauseln der EU-Kommission (Art. 46 DSGVO). Welche Grundlage gilt und wo Sie eine Kopie erhalten, steht in den verlinkten Datenschutzhinweisen. ' . n4s_legal_todo( 'Bitte prüfen: Grundlage je Anbieter' ) );
 }
 
 /** Datenschutzerklärung als Seiteninhalt. */
@@ -338,10 +357,7 @@ function n4s_legal_privacy() {
 	if ( '' !== $other ) {
 		$h .= n4s_legal_p( n4s_legal_todo( 'Bitte ergänzen: Name, Cookies und Protokoll des verwendeten Einwilligungs-Plugins (' . $other . ')' ) );
 	} elseif ( $co['active'] ) {
-		$h .= n4s_legal_p( 'Ihre Auswahl im Cookie-Banner speichert das Cookie „n4s_consent“ für 180 Tage. Sie können sie jederzeit ändern oder widerrufen: über „Cookie-Einstellungen“ auf dieser Website oder <a href="#n4s-consent">direkt hier</a>.' );
-		if ( $co['log'] ) {
-			$h .= n4s_legal_p( 'Um Einwilligungen nachweisen zu können (Art. 7 Abs. 1 DSGVO), speichern wir Zeitpunkt, Fassung des Cookie-Banners und Ihre Auswahl, dazu eine Kurzkennung aus IP-Adresse und Browser, die täglich wechselt. Die IP-Adresse selbst speichern wir dabei nicht. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. c DSGVO. Die Einträge löschen wir nach ' . (int) $co['log_days'] . ' Tagen.' );
-		}
+		$h .= n4s_legal_banner_text();
 	} elseif ( $ask ) {
 		$h .= n4s_legal_p( n4s_legal_todo( 'Bitte prüfen: Das Cookie-Banner war beim Erstellen ausgeschaltet. Die unten genannten Dienste laden dann ohne Einwilligung und dieser Text stimmt nicht. Bitte erst das Cookie-Banner einschalten und den Entwurf neu erstellen.' ) );
 	}
@@ -399,7 +415,7 @@ function n4s_legal_privacy() {
 	}
 
 	if ( $third || $extra ) {
-		$h .= n4s_legal_h( 'Übermittlung in Drittländer' ) . n4s_legal_p( 'Einige Anbieter können Daten außerhalb der Europäischen Union verarbeiten, zum Beispiel in den USA. Besteht für das Land ein Angemessenheitsbeschluss der EU-Kommission, der den Anbieter erfasst, ist er die Grundlage der Übermittlung (Art. 45 DSGVO). Sonst stützen sich die Anbieter in der Regel auf Standardvertragsklauseln der EU-Kommission (Art. 46 DSGVO). Welche Grundlage gilt und wo Sie eine Kopie erhalten, steht in den verlinkten Datenschutzhinweisen. ' . n4s_legal_todo( 'Bitte prüfen: Grundlage je Anbieter' ) );
+		$h .= n4s_legal_third_text();
 	}
 
 	$h .= n4s_legal_h( 'Speicherdauer' ) . n4s_legal_p( 'Soweit oben keine Dauer genannt ist, löschen wir personenbezogene Daten, sobald der Zweck entfällt und keine gesetzlichen Aufbewahrungspflichten entgegenstehen.' );
@@ -483,6 +499,11 @@ function n4s_legal_save( array $in ) {
 		}
 	}
 	update_option( 'n4s_legal', $d, false );
+	$s = n4s_legal_state();
+	if ( $s['check_imprint'] ) { // Abgleich gilt nur für die alten Angaben
+		$s['check_imprint'] = array();
+		update_option( 'n4s_legal_state', $s, false );
+	}
 	return $d;
 }
 
@@ -541,13 +562,15 @@ add_action(
 			$s['keys'] = array_keys( n4s_consent_active( true ) );
 			update_option( 'n4s_legal_state', $s, false );
 			n4s_apps_notice( 'success', n4s_t( 'Als ergänzt vermerkt.', 'Marked as added.' ) );
-		} elseif ( 'check' === $doc ) { // vorhandene Datenschutzerklärung abgleichen
-			$id = n4s_legal_find_page( 'privacy' );
-			if ( ! $id || ! n4s_legal_check( $id ) ) {
-				n4s_apps_notice( 'error', n4s_t( 'Die Seite enthält keinen lesbaren Text.', 'The page contains no readable text.' ) );
+		} elseif ( in_array( $doc, array( 'check_privacy', 'check_imprint' ), true ) ) { // vorhandene Seite abgleichen
+			$doc = substr( $doc, 6 );
+			$id  = isset( $_POST[ 'page_' . $doc ] ) ? absint( $_POST[ 'page_' . $doc ] ) : 0;
+			$ok  = $id && ( 'privacy' === $doc ? n4s_legal_check( $id ) : n4s_legal_check_imprint( $id ) );
+			$bad = $ok ? ( 'privacy' === $doc ? n4s_legal_gaps() : n4s_legal_imprint_result() ) : array();
+			if ( ! $ok ) {
+				n4s_apps_notice( 'error', $id ? n4s_t( 'Die Seite enthält keinen lesbaren Text.', 'The page contains no readable text.' ) : n4s_t( 'Bitte eine Seite auswählen.', 'Please select a page.' ) );
 			} else {
-				$miss = n4s_legal_unmentioned();
-				n4s_apps_notice( 'success', $miss ? n4s_t( 'In der Datenschutzerklärung fehlen: ', 'Missing in the privacy policy: ' ) . implode( ', ', wp_list_pluck( $miss, 'name' ) ) . '.' : n4s_t( 'Alle gefundenen Dienste sind in der Datenschutzerklärung genannt.', 'All services found are mentioned in the privacy policy.' ) );
+				n4s_apps_notice( 'success', $bad ? n4s_t( 'Abgleich fertig. Hinweise stehen in der Karte „Rechtstexte“: ', 'Comparison finished. See the card "Legal texts" for notes: ' ) . count( $bad ) . '.' : n4s_t( 'Abgleich fertig, nichts aufgefallen.', 'Comparison finished, nothing noticed.' ) );
 			}
 		} elseif ( in_array( $doc, array( 'privacy', 'imprint' ), true ) ) {
 			$id = n4s_legal_create( $doc );
@@ -564,12 +587,33 @@ add_action(
 /* ------------------------------------------------------------------ Karte und Dialog */
 
 /** Textbausteine zu Diensten zum Aufklappen und Kopieren (leer ohne Dienste). */
-function n4s_legal_modules( array $services ) {
-	$html = '';
+function n4s_legal_modules( array $services, $banner = false ) {
+	$html = $banner ? n4s_legal_h( 'Cookies und Einwilligung', 3 ) . n4s_legal_banner_text() : '';
 	foreach ( $services as $k => $v ) {
 		$html .= n4s_legal_service( $k, $v );
 	}
 	return '' === $html ? '' : '<details><summary>' . esc_html( n4s_t( 'Textbaustein zum Kopieren', 'Text module to copy' ) ) . '</summary><div class="n4s-legal-text">' . wp_kses_post( $html ) . '</div></details>';
+}
+
+/** Seitenauswahl und Button für den Abgleich. */
+function n4s_legal_check_control( $doc, $page ) {
+	$sel = (string) wp_dropdown_pages(
+		array(
+			'echo'              => 0,
+			'id'                => 'n4s-lc-' . esc_attr( $doc ),
+			'name'              => 'page_' . esc_attr( $doc ),
+			'selected'          => (int) $page,
+			'show_option_none'  => esc_html( n4s_t( 'Seite wählen', 'Choose page' ) ),
+			'option_none_value' => 0,
+		)
+	);
+	$sel = str_replace( '<select ', '<select form="n4s-legal-create" aria-label="' . esc_attr( n4s_t( 'Seite', 'Page' ) ) . '" class="n4s-legal-sel" ', $sel );
+	return '<div class="n4s-legal-ctl">' . $sel . ' <button type="submit" class="button" form="n4s-legal-create" name="doc" value="check_' . esc_attr( $doc ) . '">' . esc_html( n4s_t( 'Abgleichen', 'Compare' ) ) . '</button></div>';
+}
+
+/** „ Stand …“ zu einem Abgleich. */
+function n4s_legal_asof( array $c ) {
+	return $c ? ' ' . n4s_t( 'Stand: ', 'As of: ' ) . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $c['time'] ) . '.' : '';
 }
 
 /** Karte „Rechtstexte“ (im Einstellungsformular; die Buttons gehören zu den Formularen aus n4s_legal_dialog()). */
@@ -596,19 +640,24 @@ function n4s_legal_card() {
 		n4s_apps_ui_row( $label, $info . ' ' . n4s_t( 'Legt immer eine neue Seite als Entwurf an, vorhandene Seiten bleiben unverändert.', 'Always creates a new page as a draft, existing pages remain unchanged.' ), '<button type="submit" class="button" form="n4s-legal-create" name="doc" value="' . esc_attr( $doc ) . '">' . esc_html( n4s_t( 'Entwurf anlegen', 'Create draft' ) ) . '</button>' . $link );
 	}
 	$page = n4s_legal_find_page( 'privacy' );
-	$gap  = array();
-	if ( $page ) {
-		$c    = (int) ( isset( $s['check']['id'] ) ? $s['check']['id'] : 0 ) === $page ? $s['check'] : array();
-		$gap  = $c ? n4s_legal_unmentioned() : array();
-		$text = n4s_t( 'Prüft, ob alle gefundenen Dienste in Ihrer Datenschutzerklärung genannt sind.', 'Checks whether all services found are mentioned in your privacy policy.' );
-		if ( $gap ) {
-			$text = n4s_t( 'Es fehlen: ', 'Missing: ' ) . implode( ', ', wp_list_pluck( $gap, 'name' ) ) . '.';
-		} elseif ( $c ) {
-			$text = n4s_t( 'Alle gefundenen Dienste sind genannt. Ob die Angaben stimmen, prüft n4s nicht.', 'All services found are mentioned. n4s does not check whether the information is correct.' );
-		}
-		$text .= ' ' . sprintf( n4s_t( 'Seite: „%s“', 'Page: "%s"' ), get_the_title( $page ) ) . ( $c ? ', ' . n4s_t( 'Stand ', 'as of ' ) . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $c['time'] ) : '' ) . '.';
-		n4s_apps_ui_row( n4s_t( 'Abgleich mit der vorhandenen Datenschutzerklärung', 'Comparison with the existing privacy policy' ), $text, '<button type="submit" class="button" form="n4s-legal-create" name="doc" value="check">' . esc_html( n4s_t( 'Abgleichen', 'Compare' ) ) . '</button>', n4s_legal_modules( $gap ) );
-	}
+	$c    = $page && isset( $s['check']['id'] ) && (int) $s['check']['id'] === $page ? $s['check'] : array();
+	$gap  = $c ? n4s_legal_unmentioned() : array();
+	$bad  = $c ? n4s_legal_gaps() : array();
+	$text = $bad ? n4s_t( 'Es fehlen: ', 'Missing: ' ) . implode( ', ', $bad ) . '.' : ( $c ? n4s_t( 'Alle gefundenen Dienste sind genannt. Ob die Angaben stimmen, prüft n4s nicht.', 'All services found are mentioned. n4s does not check whether the information is correct.' ) : n4s_t( 'Prüft, ob das Cookie-Banner und alle gefundenen Dienste in Ihrer Datenschutzerklärung genannt sind.', 'Checks whether the cookie banner and all services found are mentioned in your privacy policy.' ) );
+	n4s_apps_ui_row( n4s_t( 'Vorhandene Datenschutzerklärung abgleichen', 'Compare existing privacy policy' ), $text . n4s_legal_asof( $c ), '', n4s_legal_check_control( 'privacy', $page ) . n4s_legal_modules( $gap, isset( $bad['banner'] ) ) );
+	$o = n4s_consent_opt();
+	n4s_apps_ui_row(
+		n4s_t( 'Datenschutzerklärung automatisch ergänzen', 'Extend privacy policy automatically' ),
+		n4s_t( 'Zeigt unter Ihrer Datenschutzerklärung, was dort zum Cookie-Banner und zu den gefundenen Diensten noch fehlt, immer auf dem aktuellen Stand. Die Seite selbst wird nicht geändert. Wirkt nur bei eingeschaltetem Cookie-Banner. Prüfen Sie, ob Ihr vorhandener Text dazu passt, zum Beispiel ein Satz wie „Wir setzen keine Cookies ein“.', 'Shows below your privacy policy what is still missing there about the cookie banner and the services found, always up to date. The page itself is not changed. Only works with the cookie banner switched on. Check whether your existing text matches, for example a sentence such as "We do not use cookies".' ),
+		n4s_apps_ui_switch( 'autotext', $o['autotext'], n4s_t( 'Automatisch ergänzen', 'Extend automatically' ) ),
+		n4s_legal_auto_status( $page )
+	);
+	$page = n4s_legal_find_page( 'imprint' );
+	$c    = $page && isset( $s['check_imprint']['id'] ) && (int) $s['check_imprint']['id'] === $page ? $s['check_imprint'] : array();
+	$bad  = $c ? n4s_legal_imprint_result() : array();
+	$text = $bad ? n4s_t( 'Bitte prüfen Sie die Hinweise unten.', 'Please check the notes below.' ) : ( $c ? n4s_t( 'Nichts aufgefallen. Ob das Impressum vollständig ist, kann n4s nicht sicher beurteilen.', 'Nothing noticed. n4s cannot reliably judge whether the legal notice is complete.' ) : n4s_t( 'Prüft Pflichtangaben, veraltete Hinweise und Abweichungen von Ihren gespeicherten Angaben.', 'Checks mandatory details, outdated notes and differences from your saved details.' ) );
+	n4s_apps_ui_row( n4s_t( 'Vorhandenes Impressum abgleichen', 'Compare existing legal notice' ), $text . n4s_legal_asof( $c ), '', n4s_legal_check_control( 'imprint', $page ) . ( $bad ? '<ul class="n4s-legal-list"><li>' . implode( '</li><li>', array_map( 'esc_html', $bad ) ) . '</li></ul>' : '' ) );
+	$gap  = $gap + ( $o['autotext'] ? $new : array() );
 	$new = array_diff_key( $new, $gap );
 	if ( $new ) {
 		n4s_apps_ui_row(
@@ -650,7 +699,7 @@ function n4s_legal_dialog() {
 	$steps = n4s_legal_steps();
 	n4s_apps_form_head( 'n4s_legal_create', false, 'display:none', 'id="n4s-legal-create"' );
 	echo '</form>';
-	echo '<style>.n4s-ui .n4s-legal-note{margin:0 0 6px;padding:10px 12px;background:#fff8e5;border:1px solid #f0d58a;border-radius:8px}.n4s-ui .n4s-legal-text{max-height:320px;overflow:auto}'
+	echo '<style>.n4s-ui .n4s-legal-note{margin:0 0 6px;padding:10px 12px;background:#fff8e5;border:1px solid #f0d58a;border-radius:8px}.n4s-ui .n4s-legal-ctl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.n4s-ui .n4s-legal-sel{flex:0 1 300px;min-width:0;max-width:100%}.n4s-ui .n4s-legal-list{margin:6px 0 0;padding-left:18px;list-style:disc}.n4s-ui .n4s-legal-text{max-height:320px;overflow:auto}'
 		. '#n4s-legal-dlg{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 80px);padding:0;border:0;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);color:#1d2327}#n4s-legal-dlg::backdrop{background:rgba(12,14,16,.5)}#n4s-legal-dlg form{display:flex;flex-direction:column;max-height:calc(100vh - 80px)}'
 		. '#n4s-legal-dlg header{padding:18px 22px 12px;border-bottom:1px solid #e3e6ee}#n4s-legal-dlg header h3{margin:0;font-size:18px}#n4s-legal-dlg header small{color:#5b6172}#n4s-legal-dlg .n4s-ls{flex:1 1 auto;min-height:0;overflow:auto;padding:14px 22px}#n4s-legal-dlg .n4s-ls[hidden]{display:none}'
 		. '#n4s-legal-dlg .n4s-lf{margin:0 0 14px}#n4s-legal-dlg .n4s-lf label{display:block;font-weight:600;margin:0 0 4px}#n4s-legal-dlg .n4s-lf.n4s-lc label{display:flex;gap:10px;align-items:center}#n4s-legal-dlg .n4s-lf small{display:block;margin:3px 0 0;color:#5b6172}#n4s-legal-dlg .n4s-lf input:not([type=checkbox]),#n4s-legal-dlg .n4s-lf select,#n4s-legal-dlg .n4s-lf textarea{width:100%;max-width:none;box-sizing:border-box;border:1px solid #cdd2de;border-radius:8px;min-height:36px}#n4s-legal-dlg .n4s-miss label:after{content:attr(data-miss);margin-left:8px;color:#b32d2e;font-weight:400;font-size:12px}'
