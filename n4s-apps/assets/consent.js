@@ -296,6 +296,8 @@
 		b.id = 'n4s-consent-fab';
 		b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9 4 4 0 0 0 4 5 4 4 0 0 0 5 4z"/><path d="M8.5 9.5h.01M8 15h.01M13 16.5h.01M12 11.5h.01"/></svg>';
 		b.appendChild(el('span', '', C.t.fab));
+		b.title = C.t.fab;
+		if (C.fab === 2) { b.className = 'n4sc-ic'; }
 		D.body.appendChild(b);
 	}
 	/* Datenschutzerklärung und Impressum bleiben ohne Banner lesbar. */

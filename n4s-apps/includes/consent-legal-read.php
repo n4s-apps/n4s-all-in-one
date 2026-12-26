@@ -23,20 +23,28 @@ function n4s_legal_find_page( $doc ) {
 			return $id;
 		}
 	}
-	$re = 'privacy' === $doc ? '/datenschutz|privacy/i' : '/impressum|imprint|legal[ -]notice/i';
-	foreach ( get_pages( array( 'post_status' => 'publish' ) ) as $p ) {
-		if ( preg_match( $re, $p->post_title . ' ' . $p->post_name ) ) {
-			return (int) $p->ID;
+	$re   = 'privacy' === $doc ? array( 'datenschutz(?:erklärung|erklaerung|hinweise?|bestimmungen)?|privacy(?:[ -]policy)?', 'datenschutz|privacy' ) : array( 'impressum|imprint|legal[ -]notice|anbieterkennzeichnung', 'impressum|imprint|legal[ -]notice|anbieterkennzeichnung|pflichtangaben' );
+	$best = 0;
+	$top  = 0;
+	foreach ( get_pages( array( 'post_status' => 'publish' ) ) as $p ) { // Titel vor Adresse vor Teiltreffern vor Inhalt
+		$t = trim( wp_strip_all_tags( $p->post_title ) );
+		$n = preg_match( '/^(?:' . $re[0] . ')$/iu', $t ) ? 5 : ( preg_match( '/^(?:' . $re[0] . ')(?:-\d+)?$/iu', $p->post_name ) ? 4 : ( preg_match( '/' . $re[1] . '/iu', $t ) ? 3 : ( preg_match( '/' . $re[1] . '/iu', $p->post_name ) ? 2 : 0 ) ) );
+		if ( ! $n && 'imprint' === $doc && preg_match( '/§ ?5 ?(?:Abs\. ?1 ?)?(?:TMG|DDG|Telemediengesetz|Digitale-Dienste-Gesetz)|Angaben gemäß § ?5/iu', html_entity_decode( $p->post_content, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) ) {
+			$n = 1;
+		}
+		if ( $n > $top ) {
+			$top  = $n;
+			$best = (int) $p->ID;
 		}
 	}
-	return 0;
+	return $best;
 }
 
 /** Text und Linkziele aus HTML: array( Text mit einer Zeile je Absatz oder Umbruch, Links ). */
 function n4s_legal_html_text( $html ) {
 	$links = array();
 	if ( ! class_exists( 'DOMDocument' ) ) {
-		$html = preg_replace( '#<(script|style|noscript|nav|header|footer)\b.*?</\1>#is', '', $html );
+		$html = preg_replace( '#<(script|style|nav|header|footer)\b.*?</\1>#is', '', $html );
 		$text = wp_strip_all_tags( preg_replace( '#<br\s*/?>|</(p|div|li|h[1-6]|tr|td|section)>#i', "\n", $html ) );
 		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	} else {
@@ -46,7 +54,7 @@ function n4s_legal_html_text( $html ) {
 		libxml_clear_errors();
 		libxml_use_internal_errors( $old );
 		$xp = new DOMXPath( $dom );
-		foreach ( iterator_to_array( $xp->query( '//script|//style|//noscript|//template|//nav|//form|//body/header|//body/footer|//*[@id="n4s-consent" or @id="main-header" or @id="main-footer" or @id="wpadminbar"]|//comment()' ) ) as $n ) {
+		foreach ( iterator_to_array( $xp->query( '//script|//style|//template|//nav|//form|//body/header|//body/footer|//*[@id="n4s-consent" or @id="main-header" or @id="main-footer" or @id="wpadminbar"]|//comment()' ) ) as $n ) {
 			if ( $n->parentNode ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName
 				$n->parentNode->removeChild( $n ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName
 			}
@@ -257,7 +265,8 @@ function n4s_legal_parse( $text, $doc, array $links = array() ) {
 		}
 		if ( preg_match( '/server-?\s?log|log-?files?|logdatei|server-?protokoll|zugriffsprotokoll/iu', $text, $m, PREG_OFFSET_CAPTURE ) ) {
 			$num = array( 'einem' => 1, 'sieben' => 7, 'zehn' => 10, 'vierzehn' => 14, 'dreißig' => 30, 'zwei' => 2, 'drei' => 3, 'vier' => 4 );
-			if ( preg_match( '/(?:nach|für|maximal|höchstens|bis zu|längstens|von|Dauer von)\s+(?:maximal |höchstens |spätestens |längstens )?(\d{1,3}|' . implode( '|', array_keys( $num ) ) . ')\s+(Tag|Woche)/iu', mb_strcut( $text, $m[0][1], 2500 ), $c ) ) {
+			$sent = implode( "\n", preg_grep( '/lösch|speicher|aufbewahr|vorgehalten|überschrieben/iu', preg_grep( '/cookie/iu', preg_split( '/(?<=[.!?])\s+|\n/u', mb_strcut( $text, $m[0][1], 2500 ) ), PREG_GREP_INVERT ) ) ); // nur Sätze zum Löschen, nicht zu Cookies
+			if ( preg_match( '/(?:nach|für|maximal|höchstens|bis zu|längstens|von|Dauer von)\s+(?:maximal |höchstens |spätestens |längstens )?(\d{1,3}|' . implode( '|', array_keys( $num ) ) . ')\s+(Tag|Woche)/iu', $sent, $c ) ) {
 				$n            = mb_strtolower( $c[1] );
 				$o['logdays'] = (string) ( ( isset( $num[ $n ] ) ? $num[ $n ] : (int) $n ) * ( 'woche' === mb_strtolower( $c[2] ) ? 7 : 1 ) );
 			}
@@ -314,7 +323,7 @@ function n4s_legal_check( $id, $text = null ) {
 	}
 	$s                 = n4s_legal_state();
 	$s['page_privacy'] = (int) $id;
-	$s['check']        = array( 'id' => (int) $id, 'time' => time(), 'keys' => n4s_legal_mentioned( $text ) );
+	$s['check']        = array( 'id' => (int) $id, 'time' => time(), 'keys' => n4s_legal_mentioned( $text ), 'banner' => n4s_legal_mentions_banner( $text ) );
 	update_option( 'n4s_legal_state', $s, false );
 	return true;
 }
@@ -323,6 +332,172 @@ function n4s_legal_check( $id, $text = null ) {
 function n4s_legal_unmentioned() {
 	$c = n4s_legal_state()['check'];
 	return $c && 'publish' === get_post_status( $c['id'] ) ? array_diff_key( n4s_consent_active( true ), array_flip( $c['keys'] ) ) : array();
+}
+
+/** Nennt der Text das Cookie-Banner oder die Einwilligung dazu? */
+function n4s_legal_mentions_banner( $text ) {
+	return preg_match( '/n4s_consent|Cookie-?\s?(?:Banner|Hinweis|Consent|Einstellungen)|Consent-?\s?(?:Tool|Manager|Banner|Management)|Einwilligungsverwaltung/iu', $text ) ? 1 : 0;
+}
+
+/** Zeigt n4s ein Cookie-Banner? Ohne die Sonderfälle des aktuellen Aufrufs (siehe n4s_consent_live). */
+function n4s_legal_banner_on() {
+	return n4s_consent_opt()['active'] && '' === n4s_consent_other_plugin() && 'none' !== n4s_consent_mode_of_banner();
+}
+
+/** Was laut letztem Abgleich in der Datenschutzerklärung fehlt: Schlüssel => Bezeichnung (banner = Cookie-Banner). */
+function n4s_legal_gaps() {
+	$c = n4s_legal_state()['check'];
+	$o = wp_list_pluck( n4s_legal_unmentioned(), 'name' );
+	return $c && isset( $c['banner'] ) && ! $c['banner'] && n4s_legal_banner_on() ? array( 'banner' => n4s_t( 'Cookie-Banner', 'Cookie banner' ) ) + $o : $o;
+}
+
+/** Fehlende Angaben zu Cookie-Banner und Diensten für die Anzeige unter der Datenschutzerklärung (HTML, ohne Platzhalter). */
+function n4s_legal_auto( $content ) {
+	if ( ! n4s_consent_opt()['active'] || '' !== n4s_consent_other_plugin() ) { // ohne Cookie-Banner wären die Aussagen falsch
+		return '';
+	}
+	$text = n4s_legal_clean_text( n4s_legal_html_text( '<div>' . $content . '</div>' )[0] );
+	$add  = array_diff_key( n4s_consent_active( true ), array_flip( n4s_legal_mentioned( $text ) ) );
+	$ban  = n4s_legal_banner_on() && ! n4s_legal_mentions_banner( $text );
+	if ( ! $add && ! $ban ) {
+		return '';
+	}
+	$GLOBALS['n4s_legal_public'] = true;
+	$h                           = n4s_legal_h( $ban ? 'Cookie-Banner und eingesetzte Dienste' : 'Weitere eingesetzte Dienste' ) . ( $ban ? n4s_legal_banner_text() : '' );
+	foreach ( $add as $k => $s ) {
+		$h .= n4s_legal_service( $k, $s );
+	}
+	if ( array_filter( wp_list_pluck( $add, 'third' ) ) ) {
+		$h .= n4s_legal_third_text();
+	}
+	$GLOBALS['n4s_legal_public'] = false;
+	return '<div class="n4s-legal-auto">' . preg_replace( '/<!-- \/?wp:.*? -->\n?/', '', $h ) . '</div>';
+}
+
+add_filter(
+	'the_content',
+	function ( $content ) {
+		static $busy = false;
+		if ( $busy || is_admin() || ! is_page() || ! n4s_consent_opt()['autotext'] || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() || post_password_required() ) {
+			return $content;
+		}
+		if ( n4s_legal_find_page( 'privacy' ) !== get_the_ID() ) {
+			return $content;
+		}
+		$busy     = true;
+		$content .= n4s_legal_auto( $content );
+		$busy     = false;
+		return $content;
+	},
+	20
+);
+
+/** Hinweis im Tab, wo und ob gerade ergänzt wird. */
+function n4s_legal_auto_status( $page ) {
+	$o = n4s_consent_opt();
+	if ( ! $o['autotext'] ) {
+		return '';
+	}
+	if ( ! $page ) {
+		$t = n4s_t( 'Keine Datenschutzerklärung gefunden. Bitte oben im Cookie-Banner den Link eintragen.', 'No privacy policy found. Please enter the link in the cookie banner section above.' );
+	} elseif ( ! $o['active'] || '' !== n4s_consent_other_plugin() ) {
+		$t = n4s_t( 'Zurzeit ohne Wirkung, weil das Cookie-Banner von n4s nicht läuft.', 'Currently without effect because the n4s cookie banner is not running.' );
+	} else {
+		return '<p><a href="' . esc_url( (string) get_permalink( $page ) ) . '" target="_blank" rel="noopener">' . esc_html( n4s_t( 'Seite ansehen: ', 'View page: ' ) . get_the_title( $page ) ) . '</a></p>';
+	}
+	return '<p>' . esc_html( $t ) . '</p>';
+}
+
+/** Impressum prüfen und das Ergebnis merken (Schlüssel, Texte in n4s_legal_imprint_result). false = kein lesbarer Text. */
+function n4s_legal_check_imprint( $id ) {
+	$text = n4s_legal_page_text( $id )[0];
+	if ( strlen( $text ) < 40 ) {
+		return false;
+	}
+	$s                  = n4s_legal_state();
+	$s['page_imprint']  = (int) $id;
+	$s['check_imprint'] = array( 'id' => (int) $id, 'time' => time() ) + n4s_legal_compare_imprint( $text, n4s_legal_data() );
+	update_option( 'n4s_legal_state', $s, false );
+	delete_transient( 'n4s_imprint_page' );
+	return true;
+}
+
+/** Vergleich: missing = Pflichtangaben, die im Text fehlen; differ = gespeicherte Angaben, die anders oder nicht im Text stehen; old = Veraltetes. */
+function n4s_legal_compare_imprint( $text, array $d ) {
+	$norm  = function ( $v ) {
+		return (string) preg_replace( '/[^\p{L}\d]+/u', '', str_replace( array( 'straße', 'strasse' ), 'str', mb_strtolower( (string) $v ) ) );
+	};
+	$digit = function ( $v ) {
+		return ltrim( (string) preg_replace( '/\D+/', '', (string) preg_replace( '/^\s*(?:\+|00)\d{2}\s*(?:\(0\))?/', '0', (string) $v ) ), '0' );
+	};
+	$hit   = n4s_legal_parse( $text, 'imprint' );
+	$all   = $norm( $text );
+	$forms = n4s_legal_forms();
+	$form  = '' !== $d['form'] ? $d['form'] : ( isset( $hit['form'] ) ? $hit['form'] : '' );
+	$out   = array( 'missing' => array(), 'differ' => array(), 'old' => array() );
+	foreach ( array( 'name', 'street', 'city', 'mail', 'rep', 'reg', 'vat', 'authority', 'editor', 'phone' ) as $k ) {
+		$v = trim( (string) $d[ $k ] );
+		if ( '' === $v ) {
+			$must = in_array( $k, array( 'name', 'street', 'city', 'mail', 'phone' ), true ) || ( 'rep' === $k && $form && $forms[ $form ][1] ) || ( 'reg' === $k && $form && $forms[ $form ][2] );
+			if ( $must && ! isset( $hit[ $k ] ) ) {
+				$out['missing'][] = $k;
+			}
+			continue;
+		}
+		if ( 'phone' === $k ) {
+			$ok = '' === $digit( $v ) || false !== strpos( (string) preg_replace( '/\D+/', '', $text ), $digit( $v ) ) || ( isset( $hit['phone'] ) && $digit( $hit['phone'] ) === $digit( $v ) );
+		} elseif ( 'rep' === $k || 'editor' === $k ) {
+			$ok = true;
+			foreach ( preg_split( '/,|\bund\b|&/u', (string) preg_replace( '/\([^)]*\)/u', '', $v ) ) as $n ) {
+				$ok = $ok && ( '' === $norm( $n ) || false !== strpos( $all, $norm( $n ) ) );
+			}
+		} elseif ( 'reg' === $k && preg_match( '/([A-Z][A-Za-z]{1,3}) ?(\d[\d ]*)/', $v, $m ) ) {
+			$ok = (bool) preg_match( '/' . implode( ' ?', str_split( $m[1] ) ) . '\D{0,12}' . implode( ' ?', str_split( str_replace( ' ', '', $m[2] ) ) ) . '(?!\d)/iu', $text );
+		} elseif ( 'mail' === $k ) {
+			$ok = false !== stripos( $text, $v );
+		} else {
+			$ok = false !== strpos( $all, $norm( $v ) );
+		}
+		if ( ! $ok ) {
+			$out['differ'][ $k ] = isset( $hit[ $k ] ) ? mb_substr( $hit[ $k ], 0, 120 ) : '';
+		}
+	}
+	foreach ( array( 'tmg' => '/§ ?[56] ?(?:Abs\. ?\d ?)?(?:TMG|Telemediengesetz)|\bTMG\b/u', 'rstv' => '/\bRStV\b|Rundfunkstaatsvertrag/iu', 'os' => '#ec\.europa\.eu/(?:consumers/)?odr|Online-?Streitbeilegung|OS-Plattform#iu' ) as $k => $re ) {
+		if ( preg_match( $re, $text ) ) {
+			$out['old'][] = $k;
+		}
+	}
+	return $out;
+}
+
+/** Ergebnis des letzten Impressum-Abgleichs als Sätze. */
+function n4s_legal_imprint_result() {
+	$c = n4s_legal_state()['check_imprint'];
+	if ( ! $c || 'publish' !== get_post_status( $c['id'] ) ) {
+		return array();
+	}
+	$lab = array();
+	foreach ( n4s_legal_steps() as $s ) {
+		$lab += wp_list_pluck( $s[1], 0 );
+	}
+	$out = array();
+	foreach ( $c['missing'] as $k ) {
+		$out[] = 'phone' === $k
+			? n4s_t( 'Keine Telefonnummer gefunden. Neben der E-Mail braucht es einen zweiten schnellen Kontaktweg.', 'No phone number found. In addition to email, a second quick means of contact is required.' )
+			: sprintf( n4s_t( '%s nicht gefunden.', '%s not found.' ), $lab[ $k ] );
+	}
+	foreach ( $c['differ'] as $k => $v ) {
+		$out[] = '' !== $v ? sprintf( n4s_t( '%1$s weicht von Ihren Angaben ab. Im Impressum steht: %2$s', '%1$s differs from your details. The legal notice says: %2$s' ), $lab[ $k ], $v ) : sprintf( n4s_t( '%s aus Ihren Angaben steht nicht im Impressum.', '%s from your details is not in the legal notice.' ), $lab[ $k ] );
+	}
+	$old = array(
+		'tmg'  => n4s_t( 'Verweis auf das TMG ist veraltet, seit Mai 2024 gilt § 5 DDG.', 'Reference to the TMG is outdated, § 5 DDG has applied since May 2024.' ),
+		'rstv' => n4s_t( 'Verweis auf den Rundfunkstaatsvertrag ist veraltet, heute gilt § 18 Abs. 2 MStV.', 'Reference to the Rundfunkstaatsvertrag is outdated, § 18 (2) MStV applies today.' ),
+		'os'   => n4s_t( 'Hinweis auf die OS-Plattform der EU entfernen, sie wurde im Juli 2025 eingestellt.', 'Remove the reference to the EU ODR platform, it was discontinued in July 2025.' ),
+	);
+	foreach ( $c['old'] as $k ) {
+		$out[] = $old[ $k ];
+	}
+	return $out;
 }
 
 add_action(
@@ -354,8 +529,8 @@ add_action(
 			$s                   = n4s_legal_state();
 			$s[ 'page_' . $doc ] = $id;
 			update_option( 'n4s_legal_state', $s, false );
-			if ( 'privacy' === $doc && n4s_legal_check( $id, $text ) && n4s_legal_unmentioned() ) {
-				$note[] = n4s_t( 'In der Datenschutzerklärung fehlen diese gefundenen Dienste: ', 'These services found are missing in the privacy policy: ' ) . implode( ', ', wp_list_pluck( n4s_legal_unmentioned(), 'name' ) ) . '.';
+			if ( 'privacy' === $doc && n4s_legal_check( $id, $text ) && n4s_legal_gaps() ) {
+				$note[] = n4s_t( 'In der Datenschutzerklärung fehlen: ', 'Missing in the privacy policy: ' ) . implode( ', ', n4s_legal_gaps() ) . '.';
 			}
 		}
 		if ( ! $read ) {

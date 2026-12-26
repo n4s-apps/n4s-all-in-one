@@ -34,6 +34,8 @@
 #n4s-consent [hidden]{display:none!important}
 #n4s-consent-fab{position:fixed;left:16px;bottom:16px;z-index:99990;display:inline-flex;align-items:center;gap:8px;margin:0;padding:9px 14px 9px 10px;border:1px solid var(--n4sc-bd);border-radius:999px;background:var(--n4sc-bg);color:var(--n4sc-tx);font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:none;letter-spacing:normal;box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer}
 #n4s-consent-fab svg{display:block;width:20px;height:20px}
+#n4s-consent-fab.n4sc-ic{padding:11px}
+#n4s-consent-fab.n4sc-ic span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 iframe[data-n4s-cat][hidden],img[data-n4s-cat][hidden]{display:none!important}
 .n4s-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:140px;width:100%;max-width:100%;padding:20px;box-sizing:border-box;border:1px solid var(--n4sc-bd);border-radius:10px;background:var(--n4sc-sf);color:var(--n4sc-tx);font-size:14px;line-height:1.45;text-align:center}
 .n4s-ph button.n4sc-btn{width:auto;font-size:14px;padding:9px 18px}

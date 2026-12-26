@@ -36,7 +36,7 @@ function n4s_consent_apply( array $in ) {
 	$o    = n4s_consent_opt();
 	$old  = $o;
 	$cats = n4s_consent_cats();
-	foreach ( array( 'active', 'consent_mode', 'log', 'fab', 'always' ) as $k ) {
+	foreach ( array( 'active', 'consent_mode', 'log', 'fab', 'fab_icon', 'autotext', 'always' ) as $k ) {
 		if ( isset( $in[ $k ] ) ) {
 			$o[ $k ] = filter_var( $in[ $k ], FILTER_VALIDATE_BOOLEAN ) ? 1 : 0;
 		}
@@ -118,7 +118,7 @@ add_action(
 		n4s_apps_verify( 'n4s_consent_save' );
 		$p  = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- wird in n4s_consent_apply bereinigt.
 		$in = array( 'reask' => ! empty( $p['reask'] ) );
-		foreach ( array( 'active', 'consent_mode', 'log', 'fab', 'always' ) as $k ) {
+		foreach ( array( 'active', 'consent_mode', 'log', 'fab', 'fab_icon', 'autotext', 'always' ) as $k ) {
 			$in[ $k ] = ! empty( $p[ $k ] );
 		}
 		foreach ( array( 'title', 'text', 'policy', 'imprint', 'custom', 'log_days', 'logo', 'color', 'pos' ) as $k ) {
@@ -346,9 +346,9 @@ function n4s_consent_card() {
 	);
 	n4s_apps_ui_row(
 		n4s_t( 'Link zum Impressum', 'Link to legal notice' ),
-		n4s_t( 'Auf diesen beiden Seiten öffnet sich das Cookie-Banner nicht von selbst, damit sie lesbar bleiben.', 'The cookie banner does not open by itself on these two pages so that they remain readable.' ),
+		n4s_t( 'Leer = n4s sucht die Seite nach Titel, Adresse und Inhalt. Auf diesen beiden Seiten öffnet sich das Cookie-Banner nicht von selbst, damit sie lesbar bleiben.', 'Empty = n4s looks for the page by title, address and content. The cookie banner does not open by itself on these two pages so that they remain readable.' ),
 		'',
-		'<div class="n4s-pv-in"><input type="url" name="imprint" value="' . esc_attr( $o['imprint'] ) . '" placeholder="https://"></div>'
+		'<div class="n4s-pv-in"><input type="url" name="imprint" value="' . esc_attr( $o['imprint'] ) . '" placeholder="' . esc_attr( '' === $o['imprint'] && '' !== n4s_consent_imprint_url() ? n4s_consent_imprint_url() : 'https://' ) . '"></div>'
 	);
 	n4s_apps_ui_row(
 		n4s_t( 'Position', 'Position' ),
@@ -371,6 +371,11 @@ function n4s_consent_card() {
 		n4s_t( 'Knopf „Cookie-Einstellungen“ unten links', 'Button "Cookie settings" at the bottom left' ),
 		n4s_t( 'Besucher müssen ihre Wahl jederzeit ändern können. Ohne diesen Knopf brauchen Sie den Shortcode [n4s_consent_settings] oder einen Link auf #n4s-consent, zum Beispiel in der Fußzeile.', 'Visitors must be able to change their choice at any time. Without this button you need the shortcode [n4s_consent_settings] or a link to #n4s-consent, for example in the footer.' ),
 		n4s_apps_ui_switch( 'fab', $o['fab'], n4s_t( 'Cookie-Einstellungen', 'Cookie settings' ) )
+	);
+	n4s_apps_ui_row(
+		n4s_t( 'Knopf nur als Icon', 'Button as icon only' ),
+		n4s_t( 'Zeigt nur das Cookie-Symbol ohne Text. Beim Überfahren mit der Maus und für Screenreader bleibt „Cookie-Einstellungen“ erhalten. Auf dem Handy erscheint immer nur das Symbol.', 'Shows only the cookie icon without text. On mouse hover and for screen readers, "Cookie settings" is retained. On mobile phones only the icon is always shown.' ),
+		n4s_apps_ui_switch( 'fab_icon', $o['fab_icon'], n4s_t( 'Nur Icon', 'Icon only' ) )
 	);
 	n4s_apps_ui_row(
 		n4s_t( 'Cookie-Banner auch ohne gefundene Dienste zeigen', 'Show the cookie banner even without services found' ),
