@@ -211,6 +211,12 @@ $i = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', '
 $d = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Datenschutzerklärung', 'post_content' => '<p>Eigener Text.</p>' ) );
 update_option( 'wp_page_for_privacy_policy', $d );
 n4s_consent_apply( array( 'active' => 1, 'autotext' => 1 ) );
+wp_insert_post( array( 'post_status' => 'publish', 'post_title' => 'Beitrag', 'post_content' => 'x' ) );
+$e = array( 'editor' => '' ) + n4s_legal_data();
+if ( ! n4s_legal_editor_need() || ! in_array( 'editor', n4s_legal_compare_imprint( 'Muster GmbH', $e )['missing'], true ) || in_array( 'editor', n4s_legal_compare_imprint( 'Verantwortlich nach § 18 Abs. 2 MStV: Erika Muster', $e )['missing'], true ) ) {
+	fwrite( STDERR, "Prüfung § 18 Abs. 2 MStV\n" );
+	exit( 1 );
+}
 $c = n4s_legal_compare_imprint( "§ 5 TMG\nMuster GmbH\nWeg 9\n10115 Berlin", array( 'form' => 'gmbh', 'street' => 'Beispielstraße 1' ) + n4s_legal_data() );
 if ( get_permalink( $i ) !== n4s_consent_imprint_url() || array( 'tmg' ) !== $c['old'] || ! isset( $c['differ']['street'] ) || ! in_array( 'mail', $c['missing'], true ) ) {
 	fwrite( STDERR, print_r( $c, true ) );

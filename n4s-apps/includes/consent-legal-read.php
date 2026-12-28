@@ -442,6 +442,9 @@ function n4s_legal_compare_imprint( $text, array $d ) {
 			if ( $must && ! isset( $hit[ $k ] ) ) {
 				$out['missing'][] = $k;
 			}
+			if ( 'editor' === $k && n4s_legal_editor_need() && ! preg_match( '/§ ?(?:18|55)[^\n]*(?:MStV|RStV|Medienstaatsvertrag|Rundfunkstaatsvertrag)|\bV\. ?i\. ?S\. ?d\. ?P\b|redaktionell verantwortlich|verantwortlich(?:er)? für (?:den|die) (?:redaktionellen )?inhalte?/iu', $text ) ) {
+				$out['missing'][] = $k;
+			}
 			continue;
 		}
 		if ( 'phone' === $k ) {
@@ -482,6 +485,12 @@ function n4s_legal_imprint_result() {
 	}
 	$out = array();
 	foreach ( $c['missing'] as $k ) {
+		if ( 'editor' === $k ) {
+			if ( n4s_legal_editor_need() ) { // inzwischen als „nicht redaktionell“ vermerkt: kein Hinweis
+				$out[] = n4s_t( 'Es gibt veröffentlichte Beiträge, aber keine verantwortliche Person nach § 18 Abs. 2 MStV. Nötig nur bei redaktionellen Inhalten.', 'There are published posts, but no responsible person under § 18 (2) MStV. Only required for editorial content.' );
+			}
+			continue;
+		}
 		$out[] = 'phone' === $k
 			? n4s_t( 'Keine Telefonnummer gefunden. Neben der E-Mail braucht es einen zweiten schnellen Kontaktweg.', 'No phone number found. In addition to email, a second quick means of contact is required.' )
 			: sprintf( n4s_t( '%s nicht gefunden.', '%s not found.' ), $lab[ $k ] );
