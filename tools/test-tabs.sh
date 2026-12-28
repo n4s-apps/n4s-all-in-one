@@ -103,6 +103,55 @@ for u in "$url/wp-admin/index.php" "$url/"; do
 	done
 	if [ -z "$miss" ]; then echo "ok     Admin-Leiste $u"; else echo "FEHLER Admin-Leiste $u: es fehlt$miss"; fail=1; fi
 done
+# Modul-Update: Hinweis im Menü „n4s Module“ und auf der Seite des Moduls, Update dort installieren, danach ist beides weg.
+cat > "$dir/modul.php" <<'PHP'
+<?php
+$_SERVER['HTTP_HOST'] = '127.0.0.1';
+require $argv[1] . '/wp-load.php';
+$code = function ( $v ) {
+	return "<?php\n/**\n * App Name: Updatetest\n * Version: $v\n * Update URI: https://n4s.one\n */\ndefined( 'ABSPATH' ) || exit;\nfunction n4s_updatetest_tab() { echo '<p>Updatetest</p>'; }\nadd_filter( 'n4s_apps_tabs', function ( \$t ) { \$t['updatetest'] = array( 'page' => 'n4s-updatetest', 'label' => 'Updatetest', 'render' => 'n4s_updatetest_tab' ); return \$t; } );\nn4s_register_app( 'updatetest', '__return_empty_string' );\n";
+};
+file_put_contents( N4S_APPS_USER_DIR . 'updatetest.php', $code( '1.0.0' ) );
+$new  = $code( '1.1.0' );
+$sha  = hash( 'sha256', $new );
+$pair = sodium_crypto_sign_keypair();
+$sig  = base64_encode( sodium_crypto_sign_detached( n4s_apps_sign_message( 'updatetest', '1.1.0', $sha ), sodium_crypto_sign_secretkey( $pair ) ) );
+$e    = array( 'slug' => 'updatetest', 'name' => 'Updatetest', 'version' => '1.1.0', 'sha256' => $sha, 'signature' => $sig, 'download' => 'https://n4s.one/updatetest', 'changelog' => 'Neue Anzeige.' );
+wp_mkdir_p( WPMU_PLUGIN_DIR );
+// Katalog im selben WordPress nachgestellt, mit eigenem Signaturschlüssel.
+file_put_contents( WPMU_PLUGIN_DIR . '/katalog.php', '<?php add_filter( "n4s_apps_trusted_keys", function () { return array( ' . var_export( base64_encode( sodium_crypto_sign_publickey( $pair ) ), true ) . ' ); } ); add_filter( "n4s_apps_pre_request", function ( $r, $url ) { return array( "body" => "https://n4s.one/updatetest" === $url ? ' . var_export( $new, true ) . ' : ' . var_export( wp_json_encode( array( 'apps' => array( 'updatetest' => $e ) ) ), true ) . ' ); }, 10, 2 );' );
+delete_transient( 'n4s_apps_badge' );
+delete_transient( 'n4s_apps_updates' );
+delete_transient( 'n4s_apps_refresh' );
+PHP
+cat > "$dir/modulcheck.php" <<'PHP'
+<?php
+// Zählt die Hinweise an den Stellen im Menü: All in One, n4s Module, Skripttest, Updatetest; dazu der Button auf der Seite.
+$x = new DOMDocument();
+@$x->loadHTML( '<?xml encoding="utf-8">' . file_get_contents( $argv[1] ) );
+$x = new DOMXPath( $x );
+$b = '//span[@class="n4s-menubadge"]';
+$o = array();
+foreach ( array( '//li[@id="toplevel_page_n4s"]/a' . $b, '//li[@id="toplevel_page_n4s-skripttest"]/a' . $b, '//li[@id="toplevel_page_n4s-skripttest"]/ul//a[contains(@href,"n4s-skripttest")]' . $b, '//li[@id="toplevel_page_n4s-skripttest"]/ul//a[contains(@href,"n4s-updatetest")]' . $b, '//li[@id="wp-admin-bar-n4s-apps-menu-updatetest"]' . $b, '//span[@class="n4s-modupd"]//button' ) as $q ) { $o[] = $x->query( $q )->length; }
+echo implode( ' ', $o );
+PHP
+php "$dir/modul.php" "$wp"
+rm -f "$log"
+get "$url/wp-admin/admin.php?page=n4s-updatetest" >/dev/null
+cp "$dir/out.html" "$dir/modul-vorher.html"
+before="$(php "$dir/modulcheck.php" "$dir/out.html")"
+nonce="$(grep -oE 'value="n4s_app_catalog_update"><input type="hidden" name="_wpnonce" value="[a-z0-9]+' "$dir/out.html" | sed 's/.*"//' || true)"
+to="$(curl -s -o /dev/null -w '%{redirect_url}' -b "$(cat "$dir/cookie")" -d "action=n4s_app_catalog_update&_wpnonce=$nonce&slug=updatetest&back=n4s-updatetest" "$url/wp-admin/admin-post.php")"
+sleep 3 # OPcache prüft geänderte Dateien alle 2 Sekunden
+get "$url/wp-admin/admin.php?page=n4s-updatetest" >/dev/null
+after="$(php "$dir/modulcheck.php" "$dir/out.html")"
+if [ "$before" = "0 1 0 1 1 1" ] && [ "$after" = "0 0 0 0 0 0" ] && [ "$to" = "$url/wp-admin/admin.php?page=n4s-updatetest" ] && grep -q 'Version 1.1.0<' "$dir/out.html" && ! grep -q 'PHP .*plugins/n4s-apps/' "$log" 2>/dev/null; then
+	echo "ok     Modul-Update im Menü und auf der Seite des Moduls"
+else
+	echo "FEHLER Modul-Update: vorher $before, nachher $after, Ziel $to"
+	grep 'plugins/n4s-apps/' "$log" 2>/dev/null || true
+	fail=1
+fi
 # Datenschutz: Der Scanner findet einen bekannten Dienst, danach blockiert die Seite ihn und liefert das Cookie-Banner aus.
 cat > "$dir/scan.php" <<'PHP'
 <?php

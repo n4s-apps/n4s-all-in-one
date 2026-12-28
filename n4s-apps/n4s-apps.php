@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: Sicherheit, Backup, SEO, Datenschutz, Wartungsmodus, Menüs und Farben, Snippets, Medien-Werkzeuge und KI-Anbindung in einem Plugin. Jede Funktion ist einzeln schaltbar, dazu lassen sich Module aus einem Katalog ergänzen.
- * Version: 2.82.1
+ * Version: 2.83.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.82.1' );
+define( 'N4S_APPS_VERSION', '2.83.0' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -240,16 +240,33 @@ function n4s_apps_bar_extra_tabs( $group ) {
 	return $out;
 }
 
+/** Datei, in der die Anzeigefunktion eines Tabs steht, '' wenn sie sich nicht bestimmen lässt. */
+function n4s_apps_tab_file( $render ) {
+	try {
+		if ( $render instanceof Closure || ( is_string( $render ) && false === strpos( $render, '::' ) ) ) {
+			$file = ( new ReflectionFunction( $render ) )->getFileName();
+		} else {
+			$m    = is_array( $render ) ? $render : explode( '::', (string) $render );
+			$file = ( new ReflectionMethod( $m[0], $m[1] ) )->getFileName();
+		}
+	} catch ( Exception $e ) {
+		return '';
+	}
+	return is_string( $file ) ? wp_normalize_path( $file ) : '';
+}
+
 /**
- * Hinweise im n4s-Menü: rot mit Zahl. Am Menüeintrag eine Summe aus Plugin-Update (1) und App-Updates, bei „Übersicht“ nur das Plugin-Update, bei „Apps“ nur die App-Updates. Nur aus dem Zwischenspeicher
- * (WordPress-Update-Daten, letzter Katalogabgleich), es wird nichts abgefragt; die Zahl der App-Updates 2 Minuten gemerkt.
+ * Hinweise in den n4s-Menüs: rot mit Zahl. Nur aus dem Zwischenspeicher (WordPress-Update-Daten, letzter Katalogabgleich),
+ * es wird nichts abgefragt; die Liste der Modul-Updates wird 2 Minuten gemerkt.
+ * plugin = Plugin-Update, apps = Zahl aller Modul-Updates, tabs = Tab-Schlüssel => Slug der Module mit eigenem Tab und Update,
+ * modules = Zahl der Updates im Menü „n4s Module“ (die übrigen zählen am Eintrag „All in One“, jedes Update also nur einmal).
  */
 function n4s_apps_badges() {
 	static $b = null;
 	if ( null !== $b ) {
 		return $b;
 	}
-	$b = array( 'plugin' => false, 'apps' => 0 );
+	$b = array( 'plugin' => false, 'apps' => 0, 'tabs' => array(), 'modules' => 0 );
 	if ( ! is_user_logged_in() ) {
 		return $b;
 	}
@@ -258,33 +275,89 @@ function n4s_apps_badges() {
 		$b['plugin'] = (bool) ( $pu && isset( $pu->response[ plugin_basename( N4S_APPS_FILE ) ] ) );
 	}
 	if ( n4s_feature_on( 'apps' ) && current_user_can( 'edit_pages' ) ) {
-		$n = get_transient( 'n4s_apps_badge' );
-		if ( false === $n ) {
-			$n = ( function_exists( 'n4s_apps_update_sources' ) && n4s_apps_update_sources() ) ? count( (array) n4s_apps_pending_updates( false, true ) ) : 0;
-			set_transient( 'n4s_apps_badge', $n, 2 * MINUTE_IN_SECONDS );
+		$files = get_transient( 'n4s_apps_badge' ); // Dateiname => Slug der Module mit Update (bis 2.82.1 nur die Zahl)
+		if ( ! is_array( $files ) ) {
+			$files = array();
+			$src   = n4s_apps_update_sources();
+			foreach ( $src ? n4s_apps_pending_updates( false, true ) : array() as $slug => $e ) {
+				$files[ $src[ $slug ]['file'] ] = $slug;
+			}
+			set_transient( 'n4s_apps_badge', $files, 2 * MINUTE_IN_SECONDS );
 		}
-		$b['apps'] = (int) $n;
+		$b['apps'] = count( $files );
+		if ( $files && current_user_can( 'manage_options' ) ) { // Tabs der Module sehen nur Administratoren
+			$dir  = wp_normalize_path( (string) realpath( N4S_APPS_USER_DIR ) );
+			$mods = array();
+			foreach ( n4s_apps_extra_tabs() as $k => $t ) {
+				$file = n4s_apps_tab_file( $t['render'] );
+				if ( '' === $file || ! isset( $files[ basename( $file ) ] ) || wp_normalize_path( (string) realpath( dirname( $file ) ) ) !== $dir ) {
+					continue;
+				}
+				$b['tabs'][ $k ] = $files[ basename( $file ) ];
+				if ( 'apps' === $t['group'] ) {
+					$mods[ $b['tabs'][ $k ] ] = 1;
+				}
+			}
+			$b['modules'] = count( $mods );
+		}
 	}
 	return $b;
 }
 
-/** HTML des Hinweises (rot, mit Zahl): $which = plugin (1 bei Plugin-Update), apps (Zahl der App-Updates) oder both (Summe, ein Hinweis). */
-function n4s_apps_badge_html( $which = 'both' ) {
-	$b   = n4s_apps_badges();
-	$pl  = $b['plugin'] ? 1 : 0;
-	$ap  = (int) $b['apps'];
-	$n   = 'plugin' === $which ? $pl : ( 'apps' === $which ? $ap : $pl + $ap );
-	if ( $n < 1 ) {
-		return '';
-	}
+/** Ein roter Hinweis mit Zahl, '' bei 0. */
+function n4s_apps_badge_span( $n, $title ) {
+	return $n < 1 ? '' : ' <span class="n4s-menubadge" title="' . esc_attr( $title ) . '">' . (int) $n . '</span>';
+}
+
+/**
+ * HTML eines Hinweises: $which = plugin (1 bei Plugin-Update), apps (alle Modul-Updates, Tab „Module“),
+ * menu (Eintrag „All in One“: Plugin-Update und Updates der Module ohne Eintrag in „n4s Module“) oder modules (Menü „n4s Module“).
+ */
+function n4s_apps_badge_html( $which = 'menu' ) {
+	$b     = n4s_apps_badges();
+	$pl    = ( $b['plugin'] && in_array( $which, array( 'plugin', 'menu' ), true ) ) ? 1 : 0;
+	$count = array( 'apps' => $b['apps'], 'modules' => $b['modules'], 'menu' => $b['apps'] - $b['modules'] );
+	$ap    = isset( $count[ $which ] ) ? (int) $count[ $which ] : 0;
 	$parts = array();
-	if ( $pl && 'apps' !== $which ) {
+	if ( $pl ) {
 		$parts[] = n4s_t( 'Plugin-Update verfügbar', 'Plugin update available' );
 	}
-	if ( $ap && 'plugin' !== $which ) {
+	if ( $ap ) {
 		$parts[] = sprintf( n4s_t( '%d Modul-Update(s) verfügbar', '%d module update(s) available' ), $ap );
 	}
-	return ' <span class="n4s-menubadge" title="' . esc_attr( implode( ', ', $parts ) ) . '">' . $n . '</span>';
+	return n4s_apps_badge_span( $pl + $ap, implode( ', ', $parts ) );
+}
+
+/** Hinweis hinter einem Modul mit eigenem Tab ($key = Tab-Schlüssel), '' ohne Update. */
+function n4s_apps_tab_badge_html( $key ) {
+	return n4s_apps_badge_span( isset( n4s_apps_badges()['tabs'][ $key ] ) ? 1 : 0, n4s_t( 'Update verfügbar', 'Update available' ) );
+}
+
+/** Alle Stellen mit Hinweis für die Aktualisierung ohne Neuladen: CSS-Selektor => HTML ('' entfernt den Hinweis). */
+function n4s_apps_badge_places() {
+	$out = array(
+		'#toplevel_page_n4s .wp-menu-name'     => n4s_apps_badge_html( 'menu' ),
+		'#wp-admin-bar-n4s-menu>.ab-item'      => n4s_apps_badge_html( 'menu' ),
+		'#wp-admin-bar-n4s-apps-menu>.ab-item' => n4s_apps_badge_html( 'modules' ),
+		'.n4s-side a[href$="page=n4s"]'        => n4s_apps_badge_html( 'plugin' ),
+		'.n4s-side a[href$="page=n4s-apps"]'   => n4s_apps_badge_html( 'apps' ),
+	);
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return $out;
+	}
+	$first = true;
+	foreach ( n4s_apps_extra_tabs() as $k => $t ) {
+		$mod = 'apps' === $t['group'];
+		if ( $mod && $first ) {
+			$out[ '#toplevel_page_' . $t['page'] . ' .wp-menu-name' ] = n4s_apps_badge_html( 'modules' );
+			$first = false;
+		}
+		$html = n4s_apps_tab_badge_html( $k );
+		$out[ '#adminmenu .wp-submenu a[href$="page=' . $t['page'] . '"]' ]                = $html;
+		$out[ '.n4s-side a[href$="page=' . $t['page'] . '"]' ]                              = $html;
+		$out[ '#wp-admin-bar-' . ( $mod ? 'n4s-apps-menu-' : 'n4s-menu-' ) . $k . '>.ab-item' ] = $html;
+	}
+	return $out;
 }
 
 function n4s_apps_badge_css() {
@@ -324,13 +397,7 @@ add_action(
 		if ( function_exists( 'n4s_apps_refresh_updates' ) ) {
 			n4s_apps_refresh_updates();
 		}
-		wp_send_json_success(
-			array(
-				'both'   => n4s_apps_badge_html( 'both' ),
-				'plugin' => n4s_apps_badge_html( 'plugin' ),
-				'apps'   => n4s_apps_badge_html( 'apps' ),
-			)
-		);
+		wp_send_json_success( n4s_apps_badge_places() );
 	}
 );
 
@@ -338,13 +405,12 @@ function n4s_apps_badge_live_script() {
 	if ( ! is_user_logged_in() || ! current_user_can( 'edit_pages' ) ) {
 		return;
 	}
-	$cfg = wp_json_encode( array( 'url' => admin_url( 'admin-ajax.php' ), 'n' => wp_create_nonce( 'n4s_badges' ), 'init' => n4s_apps_badge_html( 'both' ) . '|' . n4s_apps_badge_html( 'plugin' ) . '|' . n4s_apps_badge_html( 'apps' ) ) );
+	$cfg = wp_json_encode( array( 'url' => admin_url( 'admin-ajax.php' ), 'n' => wp_create_nonce( 'n4s_badges' ), 'init' => n4s_apps_badge_places() ) );
 	echo '<script>(function(c){var last=Date.now(),busy=false;'
 		. 'function put(sel,html){document.querySelectorAll(sel).forEach(function(t){t.querySelectorAll(".n4s-menubadge").forEach(function(b){b.remove();});if(html)t.insertAdjacentHTML("beforeend",html);});}'
 		. 'function run(){if(busy||Date.now()-last<60000)return;busy=true;last=Date.now();'
-		. 'fetch(c.url+"?action=n4s_badges&n="+encodeURIComponent(c.n),{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){busy=false;if(!j||!j.success)return;var d=j.data,now=d.both+"|"+d.plugin+"|"+d.apps,chg=now!==c.init;c.init=now;'
-		. 'put("#toplevel_page_n4s .wp-menu-name",d.both);put("#wp-admin-bar-n4s-menu>.ab-item",d.both);'
-		. 'put(".n4s-side a[href$=\'page=n4s\']",d.plugin);put(".n4s-side a[href$=\'page=n4s-apps\']",d.apps);'
+		. 'fetch(c.url+"?action=n4s_badges&n="+encodeURIComponent(c.n),{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){busy=false;if(!j||!j.success)return;var d=j.data,chg=JSON.stringify(d)!==JSON.stringify(c.init);c.init=d;'
+		. 'Object.keys(d).forEach(function(s){put(s,d[s]);});'
 		. 'var ae=document.activeElement;if(chg&&document.querySelector(".n4s-layout")&&!document.querySelector(".n4s-unsaved.on")&&!document.querySelector("dialog[open]")&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))location.reload();}).catch(function(){busy=false;});}'
 		. 'document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")run();});window.addEventListener("focus",run);'
 		. '})(' . $cfg . ');</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- feste Teile, JSON per wp_json_encode.
@@ -356,18 +422,30 @@ add_action( 'wp_footer', function () {
 	}
 } );
 
-/** Hinweis im WordPress-Menü: ein Hinweis am Eintrag „All in One“ (Summe aus Plugin- und App-Updates). */
+/** Hinweise im WordPress-Menü: Summe an „All in One“ und an „n4s Module“, dazu einer hinter jedem Modul mit Update. */
 add_action(
 	'admin_menu',
 	function () {
-		global $menu;
+		global $menu, $submenu;
 		$b = n4s_apps_badges();
 		if ( ! $b['plugin'] && ! $b['apps'] ) {
 			return;
 		}
+		$slug = n4s_apps_menu_slug();
 		foreach ( (array) $menu as $k => $m ) {
 			if ( isset( $m[2] ) && 'n4s' === $m[2] ) {
-				$menu[ $k ][0] .= n4s_apps_badge_html( 'both' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				$menu[ $k ][0] .= n4s_apps_badge_html( 'menu' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			} elseif ( isset( $m[2] ) && '' !== $slug && $slug === $m[2] ) {
+				$menu[ $k ][0] .= n4s_apps_badge_html( 'modules' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			}
+		}
+		$tabs = n4s_apps_extra_tabs();
+		foreach ( array_keys( $b['tabs'] ) as $key ) {
+			$parent = 'apps' === $tabs[ $key ]['group'] ? $slug : 'n4s';
+			foreach ( isset( $submenu[ $parent ] ) ? $submenu[ $parent ] : array() as $i => $s ) {
+				if ( $tabs[ $key ]['page'] === $s[2] ) {
+					$submenu[ $parent ][ $i ][0] .= n4s_apps_tab_badge_html( $key ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				}
 			}
 		}
 	},
@@ -385,7 +463,7 @@ add_action(
 			array(
 				'id'     => 'n4s-menu',
 				'parent' => 'site-name',
-				'title'  => esc_html( n4s_apps_brand() ) . n4s_apps_badge_html( 'both' ),
+				'title'  => esc_html( n4s_apps_brand() ) . n4s_apps_badge_html( 'menu' ),
 				'href'   => admin_url( 'admin.php?page=n4s' ),
 			)
 		);
@@ -397,7 +475,7 @@ add_action(
 				array(
 					'id'     => 'n4s-menu-' . sanitize_key( $k ),
 					'parent' => 'n4s-menu',
-					'title'  => esc_html( $t[1] ),
+					'title'  => esc_html( $t[1] ) . n4s_apps_tab_badge_html( $k ),
 					'href'   => admin_url( 'admin.php?page=' . $t[0] ),
 				)
 			);
@@ -410,7 +488,7 @@ add_action(
 				array(
 					'id'     => 'n4s-apps-menu',
 					'parent' => 'site-name',
-					'title'  => n4s_apps_modules_label(),
+					'title'  => esc_html( n4s_apps_modules_label() ) . n4s_apps_badge_html( 'modules' ),
 					'href'   => admin_url( 'admin.php?page=' . $first[0] ),
 				)
 			);
@@ -419,7 +497,7 @@ add_action(
 					array(
 						'id'     => 'n4s-apps-menu-' . sanitize_key( $k ),
 						'parent' => 'n4s-apps-menu',
-						'title'  => esc_html( $t[1] ),
+						'title'  => esc_html( $t[1] ) . n4s_apps_tab_badge_html( $k ),
 						'href'   => admin_url( 'admin.php?page=' . $t[0] ),
 					)
 				);
