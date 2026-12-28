@@ -321,6 +321,7 @@ add_action(
 			n4s_apps_notice( 'error', n4s_t( 'Die Datei konnte nicht gespeichert werden.', 'The file could not be saved.' ) );
 			n4s_apps_back();
 		}
+		delete_transient( 'n4s_apps_badge' );
 		$v = $p['cmp']['new']['version'];
 		n4s_apps_notice( 'success', n4s_t( 'Modul aktualisiert: ', 'Module updated: ' ) . $name . ( $v ? ' (' . $v . ')' : '' ) );
 		n4s_apps_back();
@@ -428,6 +429,7 @@ add_action(
 			$data = n4s_apps_data_options( n4s_apps_data_prefixes( n4s_apps_meta( (string) file_get_contents( $path ) ) ) );
 		}
 		unlink( $path );
+		delete_transient( 'n4s_apps_badge' );
 		if ( file_exists( $path . '.bak' ) ) {
 			unlink( $path . '.bak' );
 		}
@@ -638,7 +640,10 @@ add_action(
 			n4s_apps_deny();
 		}
 		n4s_apps_verify( 'n4s_app_catalog_update' );
-		$back = ( isset( $_POST['back'] ) && 'n4s' === $_POST['back'] ) ? 'n4s' : ''; // phpcs:ignore WordPress.Security -- nur feste Auswahl, Nonce in n4s_apps_verify geprüft.
+		$back = isset( $_POST['back'] ) ? sanitize_key( wp_unslash( $_POST['back'] ) ) : ''; // phpcs:ignore WordPress.Security -- Nonce in n4s_apps_verify geprüft.
+		if ( 'n4s' !== $back && ! in_array( $back, array_column( n4s_apps_extra_tabs(), 'page' ), true ) ) { // Übersicht oder Seite des Moduls
+			$back = '';
+		}
 		$slug    = isset( $_POST['slug'] ) ? sanitize_key( wp_unslash( $_POST['slug'] ) ) : '';
 		$pending = n4s_apps_pending_updates( false, true );
 		if ( ! isset( $pending[ $slug ] ) ) {
@@ -812,25 +817,37 @@ function n4s_apps_render_review( $p ) {
  * Gilt für alle Apps mit Tab (Katalog, mitgelieferte und eigene), die Tabs des Plugins selbst zeigen nichts (Version steht oben).
  */
 function n4s_apps_tab_version( $render ) {
-	try {
-		if ( $render instanceof Closure || ( is_string( $render ) && false === strpos( $render, '::' ) ) ) {
-			$file = ( new ReflectionFunction( $render ) )->getFileName();
-		} else {
-			$m    = is_array( $render ) ? $render : explode( '::', (string) $render );
-			$file = ( new ReflectionMethod( $m[0], $m[1] ) )->getFileName();
-		}
-	} catch ( Exception $e ) {
+	$file = n4s_apps_tab_file( $render );
+	if ( '' === $file ) {
 		return '';
 	}
-	if ( ! is_string( $file ) || '' === $file ) {
-		return '';
-	}
-	$file = wp_normalize_path( $file );
 	if ( 0 === strpos( $file, wp_normalize_path( N4S_APPS_DIR . 'includes/' ) ) || wp_normalize_path( N4S_APPS_FILE ) === $file ) {
 		return '';
 	}
 	$h = get_file_data( $file, array( 'v' => 'Version' ) );
 	return isset( $h['v'] ) ? trim( (string) $h['v'] ) : '';
+}
+
+/** Verfügbares Update eines Moduls auf seiner eigenen Seite, hinter der installierten Version: neue Version, Button, Änderung. */
+function n4s_apps_tab_update( $tab ) {
+	$tabs = n4s_apps_badges()['tabs'];
+	if ( ! isset( $tabs[ $tab ] ) ) {
+		return;
+	}
+	$slug    = $tabs[ $tab ];
+	$pending = n4s_apps_pending_updates( false, true );
+	if ( ! isset( $pending[ $slug ] ) ) {
+		return;
+	}
+	echo '<span class="n4s-modupd"><strong>' . esc_html( n4s_t( 'Update verfügbar: ', 'Update available: ' ) . $pending[ $slug ]['version'] ) . '</strong>';
+	if ( n4s_apps_can_catalog() ) {
+		$sigok = (bool) n4s_apps_trusted_keys();
+		n4s_apps_post_form( 'n4s_app_catalog_update', array( 'slug' => $slug, 'back' => n4s_apps_extra_tabs()[ $tab ]['page'] ), n4s_t( 'Aktualisieren', 'Update now' ), 'button button-primary button-small', '', ! $sigok, $sigok ? '' : n4s_t( 'Kein Signaturschlüssel hinterlegt.', 'No signing key configured.' ) );
+	}
+	echo '</span>';
+	if ( $pending[ $slug ]['changelog'] ) {
+		echo '<span class="description n4s-modlog">' . esc_html( $pending[ $slug ]['changelog'] ) . '</span>';
+	}
 }
 
 /** Rahmen aller Tabs: Kopfzeile (Logo, Version), Navigation links, Inhalt rechts. */
@@ -856,7 +873,7 @@ function n4s_apps_shell( $tab ) {
 
 	echo '<div class="n4s-layout"><nav class="n4s-side">';
 	foreach ( $tabs as $k => $t ) {
-		echo '<a class="' . ( $k === $tab ? 'act' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=' . $t[0] ) ) . '">' . esc_html( $t[1] ) . ( 'overview' === $k ? n4s_apps_badge_html( 'plugin' ) : ( 'apps' === $k ? n4s_apps_badge_html( 'apps' ) : '' ) ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput -- Hinweis-HTML aus festen Teilen.
+		echo '<a class="' . ( $k === $tab ? 'act' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=' . $t[0] ) ) . '">' . esc_html( $t[1] ) . ( 'overview' === $k ? n4s_apps_badge_html( 'plugin' ) : ( 'apps' === $k ? n4s_apps_badge_html( 'apps' ) : n4s_apps_tab_badge_html( $k ) ) ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput -- Hinweis-HTML aus festen Teilen.
 	}
 	echo '</nav><main class="n4s-main n4s-t-' . esc_attr( $tab ) . '">';
 
@@ -881,7 +898,9 @@ function n4s_apps_shell( $tab ) {
 			'admin'    => n4s_t( 'Katalog-Verwaltung', 'Catalog administration' ),
 		);
 		$appver = isset( $extra[ $tab ] ) ? n4s_apps_tab_version( $extra[ $tab ]['render'] ) : '';
-		echo '<h2 class="n4s-title">' . esc_html( $tabs[ $tab ][1] ) . ( '' !== $appver ? ' <small class="n4s-appver">' . esc_html( 'Version ' . $appver ) . '</small>' : '' ) . '</h2>';
+		echo '<div class="n4s-titlerow"><h2 class="n4s-title">' . esc_html( $tabs[ $tab ][1] ) . ( '' !== $appver ? ' <small class="n4s-appver">' . esc_html( 'Version ' . $appver ) . '</small>' : '' ) . '</h2>';
+		n4s_apps_tab_update( $tab );
+		echo '</div>';
 		if ( isset( $leads[ $tab ] ) ) {
 			echo '<p class="n4s-lead">' . esc_html( $leads[ $tab ] ) . '</p>';
 		}
