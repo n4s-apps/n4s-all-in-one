@@ -83,6 +83,7 @@ function n4s_legal_steps() {
 				'authority' => array( n4s_t( 'Zuständige Aufsichtsbehörde', 'Competent supervisory authority' ), n4s_t( 'Nur bei Tätigkeiten mit behördlicher Zulassung, zum Beispiel Makler oder Gastgewerbe.', 'Only for activities that require an official licence, for example brokers or hospitality.' ), 'text' ),
 				'prof'      => array( n4s_t( 'Reglementierter Beruf', 'Regulated profession' ), n4s_t( 'Nur bei Berufen wie Arzt, Anwältin oder Architekt: Berufsbezeichnung und Staat der Verleihung, Kammer, berufsrechtliche Regelungen mit Fundstelle.', 'Only for professions such as doctor, lawyer or architect: title and awarding state, chamber, professional rules and where to find them.' ), 'area' ),
 				'editor'    => array( n4s_t( 'Verantwortlich für redaktionelle Inhalte', 'Responsible for editorial content' ), n4s_t( 'Nur bei Blog, News oder Magazin: Vor- und Nachname und Anschrift (§ 18 Abs. 2 MStV).', 'Only for a blog, news or magazine: first and last name and address (§ 18 (2) MStV).' ), 'text' ),
+				'no_editor' => array( n4s_t( 'Keine redaktionellen Inhalte', 'No editorial content' ), n4s_t( 'Wenn die Beiträge nur eigene Angebote oder Hinweise enthalten. Schaltet den Hinweis zur verantwortlichen Person aus.', 'If the posts only contain your own offers or notices. Turns off the note about the responsible person.' ), 'check' ),
 				'vsbg'      => array(
 					n4s_t( 'Verbraucherschlichtung', 'Consumer dispute resolution' ),
 					n4s_t( 'Pflicht bei Verträgen mit Verbrauchern und mehr als zehn Beschäftigten.', 'Required for contracts with consumers and more than ten employees.' ),
@@ -189,6 +190,43 @@ function n4s_legal_missing( $doc = '' ) {
 		}
 	}
 	return $out;
+}
+
+/** Veröffentlichte Beiträge zählen, ohne geschützte und ohne den Beispielbeitrag von WordPress. */
+function n4s_legal_posts() {
+	global $wpdb;
+	static $n = null;
+	if ( null === $n ) {
+		$n = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'post' AND post_status = 'publish' AND post_password = '' AND NOT ( ID = 1 AND post_name IN ( 'hallo-welt', 'hello-world' ) )" ); // phpcs:ignore WordPress.DB
+	}
+	return $n;
+}
+
+/** Kann eine verantwortliche Person nach § 18 Abs. 2 MStV nötig sein? Beiträge vorhanden und nicht als „nicht redaktionell“ vermerkt. */
+function n4s_legal_editor_need() {
+	return ! n4s_legal_data()['no_editor'] && n4s_legal_posts() > 0;
+}
+
+/** Zeile der Karte: Überprüfung zur verantwortlichen Person für redaktionelle Inhalte. */
+function n4s_legal_editor_row() {
+	$d    = n4s_legal_data();
+	$n    = n4s_legal_posts();
+	$open = '' === $d['editor'] && n4s_legal_editor_need();
+	if ( '' !== $d['editor'] ) {
+		$t = n4s_t( 'Hinterlegt: ', 'Entered: ' ) . $d['editor'];
+	} elseif ( $open ) {
+		$t = ( 1 === $n ? n4s_t( 'Ihre Website hat 1 veröffentlichten Beitrag.', 'Your website has 1 published post.' ) : sprintf( n4s_t( 'Ihre Website hat %s veröffentlichte Beiträge.', 'Your website has %s published posts.' ), number_format_i18n( $n ) ) )
+			. ' ' . n4s_t( 'Bei redaktionellen Inhalten wie Blog, News oder Magazin gehört eine verantwortliche Person mit Name und Anschrift ins Impressum (§ 18 Abs. 2 MStV). Trifft das nicht zu, schalten Sie unter „Prüfen“ den Schalter „Keine redaktionellen Inhalte“ ein.', 'For editorial content such as a blog, news or magazine, the legal notice must name a responsible person with address (§ 18 (2) MStV). If this does not apply, switch on "No editorial content" under "Check".' );
+	} elseif ( $d['no_editor'] ) {
+		$t = n4s_t( 'Als „Keine redaktionellen Inhalte“ vermerkt.', 'Marked as "No editorial content".' );
+	} else {
+		$t = n4s_t( 'Keine veröffentlichten Beiträge gefunden, die Angabe ist in der Regel nicht nötig.', 'No published posts found, this detail is usually not required.' );
+	}
+	n4s_apps_ui_row(
+		n4s_t( 'Verantwortlich für redaktionelle Inhalte', 'Responsible for editorial content' ),
+		$t,
+		$open ? '<button type="button" class="button n4s-legal-open" data-f="editor">' . esc_html( n4s_t( 'Prüfen', 'Check' ) ) . '</button>' : ''
+	);
 }
 
 /** Zustand der Texte: zuletzt angelegte Entwürfe und die Dienste, die der Datenschutztext kennt. */
@@ -467,6 +505,8 @@ function n4s_legal_imprint() {
 	}
 	if ( '' !== $d['editor'] ) {
 		$h .= n4s_legal_h( 'Verantwortlich im Sinne des § 18 Abs. 2 MStV' ) . n4s_legal_p( esc_html( $d['editor'] ) );
+	} elseif ( n4s_legal_editor_need() ) {
+		$h .= n4s_legal_h( 'Verantwortlich im Sinne des § 18 Abs. 2 MStV' ) . n4s_legal_p( n4s_legal_todo( 'Bitte ergänzen: Vor- und Nachname, Anschrift. Abschnitt löschen, wenn die Beiträge keine redaktionellen Inhalte sind.' ) );
 	}
 	if ( 'nein' === $d['vsbg'] ) {
 		$h .= n4s_legal_h( 'Verbraucherstreitbeilegung' ) . n4s_legal_p( 'Wir sind weder verpflichtet noch bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.' );
@@ -628,6 +668,7 @@ function n4s_legal_card() {
 		$miss ? n4s_t( 'Es fehlen noch: ', 'Still missing: ' ) . implode( ', ', $miss ) . '.' . ( n4s_legal_find_page( 'imprint' ) || n4s_legal_find_page( 'privacy' ) ? ' ' . n4s_t( 'Beim Öffnen liest n4s Ihr Impressum und Ihre Datenschutzerklärung aus und schlägt Werte vor.', 'On opening, n4s reads your legal notice and privacy policy and suggests values.' ) : '' ) : n4s_t( 'Alle Pflichtangaben sind ausgefüllt.', 'All mandatory details are filled in.' ),
 		'<button type="button" class="button' . ( $miss ? ' button-primary' : '' ) . ' n4s-legal-open">' . esc_html( $miss ? n4s_t( 'Angaben ergänzen', 'Add details' ) : n4s_t( 'Angaben bearbeiten', 'Edit details' ) ) . '</button>'
 	);
+	n4s_legal_editor_row();
 	foreach ( array( 'privacy' => n4s_t( 'Datenschutzerklärung', 'Privacy policy' ), 'imprint' => n4s_t( 'Impressum', 'Legal notice' ) ) as $doc => $label ) {
 		$post = $s[ $doc ] ? get_post( $s[ $doc ] ) : null;
 		$link = $post && 'trash' !== $post->post_status ? ' <a class="button" href="' . esc_url( (string) get_edit_post_link( $post->ID ) ) . '">' . esc_html( n4s_t( 'Öffnen', 'Open' ) ) . '</a>' : '';
@@ -697,13 +738,14 @@ function n4s_legal_dialog() {
 	$d     = n4s_legal_data();
 	$miss  = n4s_legal_missing();
 	$steps = n4s_legal_steps();
+	$want  = '' === $d['editor'] && n4s_legal_editor_need() ? 'editor' : '';
 	n4s_apps_form_head( 'n4s_legal_create', false, 'display:none', 'id="n4s-legal-create"' );
 	echo '</form>';
 	echo '<style>.n4s-ui .n4s-legal-note{margin:0 0 6px;padding:10px 12px;background:#fff8e5;border:1px solid #f0d58a;border-radius:8px}.n4s-ui .n4s-legal-ctl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.n4s-ui .n4s-legal-sel{flex:0 1 300px;min-width:0;max-width:100%}.n4s-ui .n4s-legal-list{margin:6px 0 0;padding-left:18px;list-style:disc}.n4s-ui .n4s-legal-text{max-height:320px;overflow:auto}'
 		. '#n4s-legal-dlg{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 80px);padding:0;border:0;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);color:#1d2327}#n4s-legal-dlg::backdrop{background:rgba(12,14,16,.5)}#n4s-legal-dlg form{display:flex;flex-direction:column;max-height:calc(100vh - 80px)}'
 		. '#n4s-legal-dlg header{padding:18px 22px 12px;border-bottom:1px solid #e3e6ee}#n4s-legal-dlg header h3{margin:0;font-size:18px}#n4s-legal-dlg header small{color:#5b6172}#n4s-legal-dlg .n4s-ls{flex:1 1 auto;min-height:0;overflow:auto;padding:14px 22px}#n4s-legal-dlg .n4s-ls[hidden]{display:none}'
 		. '#n4s-legal-dlg .n4s-lf{margin:0 0 14px}#n4s-legal-dlg .n4s-lf label{display:block;font-weight:600;margin:0 0 4px}#n4s-legal-dlg .n4s-lf.n4s-lc label{display:flex;gap:10px;align-items:center}#n4s-legal-dlg .n4s-lf small{display:block;margin:3px 0 0;color:#5b6172}#n4s-legal-dlg .n4s-lf input:not([type=checkbox]),#n4s-legal-dlg .n4s-lf select,#n4s-legal-dlg .n4s-lf textarea{width:100%;max-width:none;box-sizing:border-box;border:1px solid #cdd2de;border-radius:8px;min-height:36px}#n4s-legal-dlg .n4s-miss label:after{content:attr(data-miss);margin-left:8px;color:#b32d2e;font-weight:400;font-size:12px}'
-		. '.n4s-lr{margin:0 0 18px;padding:12px 14px;background:#f4f6fa;border-radius:10px}.n4s-lr>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0 10px}.n4s-lr label{display:block;font-size:12px;color:#5b6172}.n4s-lr select{display:block;width:100%;max-width:none;margin-top:3px;border:1px solid #cdd2de;border-radius:8px;min-height:36px}.n4s-lr p{margin:8px 0 0;font-size:12px;color:#5b6172}.n4s-lr p.err{color:#b32d2e}#n4s-legal-dlg .n4s-took label:after{content:attr(data-took);margin-left:8px;color:#7a5200;font-weight:400;font-size:12px}#n4s-legal-dlg .n4s-took input:not([type=checkbox]),#n4s-legal-dlg .n4s-took select,#n4s-legal-dlg .n4s-took textarea{background:#fff8e5;border-color:#e0b84c}#n4s-legal-dlg footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 22px 16px;border-top:1px solid #e3e6ee}#n4s-legal-dlg footer small{flex:1 1 100%;color:#5b6172}</style>';
+		. '.n4s-lr{margin:0 0 18px;padding:12px 14px;background:#f4f6fa;border-radius:10px}.n4s-lr>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0 10px}.n4s-lr label{display:block;font-size:12px;color:#5b6172}.n4s-lr select{display:block;width:100%;max-width:none;margin-top:3px;border:1px solid #cdd2de;border-radius:8px;min-height:36px}.n4s-lr p{margin:8px 0 0;font-size:12px;color:#5b6172}.n4s-lr p.err{color:#b32d2e}#n4s-legal-dlg .n4s-want label:after{content:attr(data-want);margin-left:8px;color:#7a5200;font-weight:400;font-size:12px}#n4s-legal-dlg .n4s-took label:after{content:attr(data-took);margin-left:8px;color:#7a5200;font-weight:400;font-size:12px}#n4s-legal-dlg .n4s-took input:not([type=checkbox]),#n4s-legal-dlg .n4s-took select,#n4s-legal-dlg .n4s-took textarea{background:#fff8e5;border-color:#e0b84c}#n4s-legal-dlg footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 22px 16px;border-top:1px solid #e3e6ee}#n4s-legal-dlg footer small{flex:1 1 100%;color:#5b6172}</style>';
 	echo '<dialog id="n4s-legal-dlg" aria-labelledby="n4s-legal-h">';
 	n4s_apps_form_head( 'n4s_legal_save', false, '', 'data-n4s-warn' );
 	echo '<header><small></small><h3 id="n4s-legal-h"></h3></header>';
@@ -715,9 +757,9 @@ function n4s_legal_dialog() {
 		foreach ( $s[1] as $k => $f ) {
 			$id   = 'n4s-l-' . $k;
 			$name = 'name="l[' . esc_attr( $k ) . ']" id="' . esc_attr( $id ) . '"';
-			$lab  = '<label for="' . esc_attr( $id ) . '" data-miss="' . esc_attr( n4s_t( 'fehlt noch', 'missing' ) ) . '" data-took="' . esc_attr( n4s_t( 'übernommen, bitte prüfen', 'taken over, please check' ) ) . '">';
+			$lab  = '<label for="' . esc_attr( $id ) . '" data-miss="' . esc_attr( n4s_t( 'fehlt noch', 'missing' ) ) . '" data-want="' . esc_attr( n4s_t( 'Beiträge gefunden, bitte prüfen', 'posts found, please check' ) ) . '" data-took="' . esc_attr( n4s_t( 'übernommen, bitte prüfen', 'taken over, please check' ) ) . '">';
 			$hint = '' !== $f[1] ? '<small>' . esc_html( $f[1] ) . '</small>' : '';
-			echo '<div class="n4s-lf' . ( 'check' === $f[2] ? ' n4s-lc' : '' ) . ( isset( $miss[ $k ] ) ? ' n4s-miss' : '' ) . '">';
+			echo '<div class="n4s-lf' . ( 'check' === $f[2] ? ' n4s-lc' : '' ) . ( isset( $miss[ $k ] ) ? ' n4s-miss' : ( $k === $want ? ' n4s-want' : '' ) ) . '">';
 			// phpcs:disable WordPress.Security.EscapeOutput -- Teile sind oben maskiert.
 			if ( 'check' === $f[2] ) {
 				echo '<input type="hidden" name="l[' . esc_attr( $k ) . ']" value="0">' . $lab . '<input type="checkbox" value="1" ' . $name . checked( (int) $d[ $k ], 1, false ) . '>' . esc_html( $f[0] ) . '</label>' . $hint;
@@ -741,11 +783,11 @@ function n4s_legal_dialog() {
 	echo '<button type="button" class="button" data-a="back">' . esc_html( n4s_t( 'Zurück', 'Back' ) ) . '</button><button type="button" class="button button-primary" data-a="next">' . esc_html( n4s_t( 'Weiter', 'Next' ) ) . '</button><button type="submit" class="button" data-a="save">' . esc_html( n4s_t( 'Speichern', 'Save' ) ) . '</button><button type="button" class="button-link" data-a="close">' . esc_html( n4s_t( 'Abbrechen', 'Cancel' ) ) . '</button></footer></form></dialog>';
 	echo '<script>(function(){var d=document.getElementById("n4s-legal-dlg"),st=[].slice.call(d.querySelectorAll(".n4s-ls")),n=0,seen=false,T=' . wp_json_encode( n4s_t( 'Schritt %1 von %2', 'Step %1 of %2' ) ) . ';function b(a){return d.querySelector("[data-a="+a+"]")}'
 		. 'function show(i){n=Math.max(0,Math.min(st.length-1,i));st.forEach(function(s,j){s.hidden=j!==n});d.querySelector("header small").textContent=T.replace("%1",n+1).replace("%2",st.length);d.querySelector("header h3").textContent=st[n].dataset.title;b("back").style.display=n?"":"none";b("next").style.display=n<st.length-1?"":"none";b("save").classList.toggle("button-primary",n===st.length-1);var f=st[n].querySelector(".n4s-miss input,.n4s-miss select")||st[n].querySelector("input:not([type=hidden]),select");if(f&&d.open)f.focus()}'
-		. '[].forEach.call(document.querySelectorAll(".n4s-legal-open"),function(o){o.addEventListener("click",function(){var i=0;st.some(function(s,j){if(s.querySelector(".n4s-miss")){i=j;return true}});d.showModal();show(i);if(r&&!seen&&d.querySelector(".n4s-miss")&&["imprint","privacy"].some(function(k){return +document.getElementById("n4s-lr-"+k).value})){seen=true;read(true)}})});'
+		. '[].forEach.call(document.querySelectorAll(".n4s-legal-open"),function(o){o.addEventListener("click",function(){var i=0;st.some(function(s,j){if(s.querySelector(".n4s-miss")){i=j;return true}});var t=o.dataset.f&&document.getElementById("n4s-l-"+o.dataset.f);if(t)st.some(function(s,j){if(s.contains(t)){i=j;return true}});d.showModal();show(i);if(t)t.focus();if(r&&!seen&&d.querySelector(".n4s-miss,.n4s-want")&&["imprint","privacy"].some(function(k){return +document.getElementById("n4s-lr-"+k).value})){seen=true;read(true)}})});'
 		. 'b("next").addEventListener("click",function(){show(n+1)});b("back").addEventListener("click",function(){show(n-1)});b("close").addEventListener("click",function(){d.close()});'
 		. 'd.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();if(n<st.length-1)show(n+1);else d.querySelector("form").requestSubmit()}});'
 		. 'd.addEventListener("invalid",function(e){st.forEach(function(s,j){if(s.contains(e.target)&&j!==n)show(j)})},true);'
 		. 'var r=b("read"),M=' . wp_json_encode( array( n4s_t( 'Seiten werden gelesen …', 'Reading pages …' ), n4s_t( '%d Angaben übernommen. Bitte in allen Schritten prüfen und dann speichern.', '%d details taken over. Please check them in all steps and then save.' ), n4s_t( 'Keine neuen Angaben gefunden. Bereits ausgefüllte Felder bleiben unverändert.', 'No new details found. Fields already filled in remain unchanged.' ), n4s_t( 'Das Lesen ist fehlgeschlagen. Bitte erneut versuchen.', 'Reading failed. Please try again.' ), n4s_t( '1 Angabe übernommen. Bitte prüfen und dann speichern.', '1 detail taken over. Please check it and then save.' ) ) ) . ';'
 		. 'function read(auto){var x=r.parentNode,p=x.querySelector("p"),f=new FormData();function say(t,e){p.textContent=t;p.className=e?"err":""}f.append("action","n4s_legal_read");f.append("_ajax_nonce",x.dataset.nonce);["imprint","privacy"].forEach(function(k){f.append(k,document.getElementById("n4s-lr-"+k).value)});r.disabled=true;say(M[0]);'
-		. 'fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(a){return a.json()}).then(function(j){if(!j.success){say(j.data||M[3],1);return}var c=0;Object.keys(j.data.fields).forEach(function(k){var e=document.getElementById("n4s-l-"+k),v=j.data.fields[k];if(!e)return;if(e.type==="checkbox"){if(e.checked)return;e.checked=true}else{if(e.value.trim())return;e.value=v;if(!e.value)return}c++;var w=e.closest(".n4s-lf");w.classList.remove("n4s-miss");w.classList.add("n4s-took");if(!auto)e.dispatchEvent(new Event("change",{bubbles:true}));e.addEventListener("input",function(){w.classList.remove("n4s-took")},{once:true})});say((c>1?M[1].replace("%d",c):c?M[4]:M[2])+(j.data.note?" "+j.data.note:""))}).catch(function(){say(M[3],1)}).then(function(){r.disabled=false})}if(r)r.addEventListener("click",function(){read(false)})})();</script>';
+		. 'fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(a){return a.json()}).then(function(j){if(!j.success){say(j.data||M[3],1);return}var c=0;Object.keys(j.data.fields).forEach(function(k){var e=document.getElementById("n4s-l-"+k),v=j.data.fields[k];if(!e)return;if(e.type==="checkbox"){if(e.checked)return;e.checked=true}else{if(e.value.trim())return;e.value=v;if(!e.value)return}c++;var w=e.closest(".n4s-lf");w.classList.remove("n4s-miss","n4s-want");w.classList.add("n4s-took");if(!auto)e.dispatchEvent(new Event("change",{bubbles:true}));e.addEventListener("input",function(){w.classList.remove("n4s-took")},{once:true})});say((c>1?M[1].replace("%d",c):c?M[4]:M[2])+(j.data.note?" "+j.data.note:""))}).catch(function(){say(M[3],1)}).then(function(){r.disabled=false})}if(r)r.addEventListener("click",function(){read(false)})})();</script>';
 }
